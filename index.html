@@ -1,0 +1,2732 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Customer Complaint Management System</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans antialiased min-h-screen">
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-[80] flex flex-col gap-2 max-w-sm w-full px-4 sm:px-0 pointer-events-none"></div>
+
+  <!-- ===================================================================== -->
+  <!-- LOGIN SCREEN                                                          -->
+  <!-- ===================================================================== -->
+  <div id="login-screen" class="min-h-screen flex items-center justify-center p-4 sm:p-6 bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900">
+    <div class="w-full max-w-4xl bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden grid grid-cols-1 md:grid-cols-12">
+
+      <!-- Left Brand & Role Access Panel -->
+      <div class="md:col-span-5 bg-slate-900 text-white p-6 sm:p-8 flex flex-col justify-between space-y-6">
+        <div class="space-y-4">
+          <div class="flex items-center gap-3">
+            <img id="login-brand-logo" src="https://placehold.co/96x96/1d4ed8/ffffff?text=CCMS" alt="Brand Logo"
+              onerror="this.src='https://placehold.co/96x96/1d4ed8/ffffff?text=CCMS'"
+              class="w-12 h-12 rounded-xl object-cover bg-blue-700 border border-slate-700 shrink-0" />
+            <div>
+              <h2 id="login-brand-name" class="text-base font-extrabold leading-tight">Customer Complaint Management System</h2>
+              <p id="login-brand-tagline" class="text-xs text-slate-400">Customer Complaint &amp; SLA Tracker</p>
+            </div>
+          </div>
+
+          <div class="pt-2 border-t border-slate-800 space-y-2">
+            <p class="text-[11px] font-extrabold uppercase tracking-wider text-blue-300">Role-Based Access</p>
+            <p class="text-xs text-slate-300 leading-relaxed">
+              <strong class="text-white">Admin (megha):</strong> Full access to all tickets, assignments, reports, users, lists &amp; settings.
+            </p>
+            <p class="text-xs text-slate-300 leading-relaxed">
+              <strong class="text-emerald-300">System Users:</strong> View all customer support tickets in the queue, work &amp; update tickets, and send notifications.
+            </p>
+            <p class="text-xs text-slate-300 leading-relaxed">
+              <strong class="text-amber-300">Customers:</strong> Raise tickets into the queue, receive assignment/status notifications, and view only their own tickets.
+            </p>
+          </div>
+        </div>
+
+        <div class="text-[11px] text-slate-400 pt-4 border-t border-slate-800">
+          Works in sandboxed &amp; private windows with automatic memory fallback.
+        </div>
+      </div>
+
+      <!-- Right Sign-In & Register Panel -->
+      <div class="md:col-span-7 p-6 sm:p-10 flex flex-col justify-center">
+        <div class="max-w-md w-full mx-auto space-y-5">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-blue-700 bg-blue-50 px-2.5 py-1 rounded-md">Workspace Access</span>
+            <h1 class="text-2xl font-extrabold text-slate-900 mt-3">Customer Complaint Management System</h1>
+            <p class="text-sm text-slate-500 mt-1">Sign in as Admin or register a new account.</p>
+          </div>
+
+          <!-- Sign In / Register Mode Switcher Tabs -->
+          <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-100 border border-slate-200">
+            <button type="button" id="auth-tab-login" onclick="switchAuthTab('login')"
+              class="py-2 px-3 rounded-lg text-xs font-extrabold bg-white text-blue-700 shadow-xs transition cursor-pointer">
+              Sign In
+            </button>
+            <button type="button" id="auth-tab-register" onclick="switchAuthTab('register')"
+              class="py-2 px-3 rounded-lg text-xs font-extrabold text-slate-600 hover:text-slate-900 transition cursor-pointer">
+              Register
+            </button>
+          </div>
+
+          <div id="login-error-box" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold"></div>
+          <div id="login-success-box" class="hidden p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold"></div>
+
+          <!-- Sign In Form -->
+          <form id="login-form" onsubmit="handleLoginSubmit(event)" class="space-y-4">
+            <div>
+              <label for="login-username" class="block text-xs font-bold text-slate-700 mb-1.5">Username</label>
+              <input type="text" id="login-username" required autocomplete="username" placeholder="Enter username"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600" />
+            </div>
+
+            <div>
+              <label for="login-password" class="block text-xs font-bold text-slate-700 mb-1.5">Password</label>
+              <input type="password" id="login-password" required autocomplete="current-password" placeholder="Enter password"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 focus:border-blue-600" />
+            </div>
+
+            <button type="submit"
+              class="w-full py-2.5 px-4 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold text-sm shadow-sm transition cursor-pointer">
+              Sign In to System
+            </button>
+          </form>
+
+          <!-- Register Form -->
+          <form id="register-form" onsubmit="handleRegisterSubmit(event)" class="hidden space-y-3.5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="reg-fullname" class="block text-xs font-bold text-slate-700 mb-1">Full Name *</label>
+                <input type="text" id="reg-fullname" required placeholder="e.g., Aarav Mehta"
+                  class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-600" />
+              </div>
+              <div>
+                <label for="reg-username" class="block text-xs font-bold text-slate-700 mb-1">Username *</label>
+                <input type="text" id="reg-username" required placeholder="e.g., aarav.m"
+                  class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-600" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="reg-email" class="block text-xs font-bold text-slate-700 mb-1">Email *</label>
+                <input type="email" id="reg-email" required placeholder="aarav@example.com"
+                  class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-600" />
+              </div>
+              <div>
+                <label for="reg-role" class="block text-xs font-bold text-slate-700 mb-1">Role *</label>
+                <select id="reg-role"
+                  class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-600">
+                  <option value="customer" selected>Customer (Own Tickets &amp; Notifications)</option>
+                  <option value="user">System User (All Queue Tickets)</option>
+                  <option value="admin">Admin (Full System Access)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="reg-password" class="block text-xs font-bold text-slate-700 mb-1">Password *</label>
+                <input type="password" id="reg-password" required minlength="2" placeholder="Create password"
+                  class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-600" />
+              </div>
+              <div>
+                <label for="reg-confirm-password" class="block text-xs font-bold text-slate-700 mb-1">Confirm Password *</label>
+                <input type="password" id="reg-confirm-password" required minlength="2" placeholder="Confirm password"
+                  class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-blue-600" />
+              </div>
+            </div>
+
+            <label class="flex items-center gap-2 text-xs text-slate-600 select-none cursor-pointer pt-0.5">
+              <input type="checkbox" id="reg-auto-login" checked class="rounded border-slate-300 text-blue-700 focus:ring-blue-600" />
+              <span>Sign me in immediately after registering</span>
+            </label>
+
+            <button type="submit"
+              class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow-sm transition cursor-pointer">
+              Create Account
+            </button>
+          </form>
+
+          <div class="pt-4 border-t border-slate-100 flex items-center justify-end text-xs">
+            <button type="button" onclick="resetAllSystemData()" class="text-rose-600 hover:underline font-semibold cursor-pointer">
+              Reset Demo Storage
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- APPLICATION SHELL                                                     -->
+  <!-- ===================================================================== -->
+  <div id="app-shell" class="hidden min-h-screen flex flex-col">
+    <!-- Top Header -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+      <div class="px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <button type="button" onclick="toggleSidebar()" title="Toggle Navigation"
+            class="p-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-100 cursor-pointer shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+          </button>
+
+          <img id="top-brand-logo" src="https://placehold.co/96x96/1d4ed8/ffffff?text=CCMS" alt="Logo"
+            onerror="this.src='https://placehold.co/96x96/1d4ed8/ffffff?text=CCMS'"
+            class="w-9 h-9 rounded-lg object-cover border border-slate-200 shrink-0" />
+
+          <div class="min-w-0">
+            <p id="top-brand-name" class="text-sm font-extrabold text-slate-900 truncate">Customer Complaint Management System</p>
+            <p id="top-brand-tagline" class="text-[11px] text-slate-500 truncate hidden sm:block">Customer Complaint &amp; SLA Tracker</p>
+          </div>
+        </div>
+
+        <!-- Desktop Top Filters -->
+        <div class="hidden xl:flex items-center gap-2 text-xs">
+          <input type="date" id="top-filter-from" onchange="syncDesktopToMobileDate('from'); renderActiveView()" title="From Date"
+            class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-700" />
+          <input type="date" id="top-filter-to" onchange="syncDesktopToMobileDate('to'); renderActiveView()" title="To Date"
+            class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-700" />
+          <select id="top-filter-status" onchange="renderActiveView()"
+            class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-700 font-medium">
+            <option value="">All Statuses</option>
+            <option value="New">New</option>
+            <option value="Open">Open</option>
+            <option value="In Progress">In Progress</option>
+            <option value="Pending Customer">Pending Customer</option>
+            <option value="Resolved">Resolved</option>
+            <option value="Closed">Closed</option>
+          </select>
+          <button type="button" onclick="clearTopDateFilters()"
+            class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 font-semibold cursor-pointer" title="Clear Date Filters">
+            Clear Dates
+          </button>
+          <button type="button" onclick="renderActiveView()"
+            class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer">
+            Refresh
+          </button>
+        </div>
+
+        <!-- Current User & Logout -->
+        <div class="flex items-center gap-2.5 shrink-0">
+          <button type="button" onclick="openAddComplaintModal()"
+            class="px-3 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold shadow-xs cursor-pointer">
+            + Add Complaint
+          </button>
+
+          <!-- Customer / User Notification Bell -->
+          <div class="relative">
+            <button type="button" onclick="toggleNotificationsPopover()" title="Ticket Notifications"
+              class="relative p-2 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700 cursor-pointer shrink-0">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.4-1.4A2 2 0 0118 14.2V11a6 6 0 10-12 0v3.2a2 2 0 01-.6 1.4L4 17h5m6 0a3 3 0 11-6 0h6z" />
+              </svg>
+              <span id="notif-unread-badge" class="hidden -top-1 -right-1 absolute px-1.5 py-0.2 rounded-full bg-rose-600 text-white text-[10px] font-extrabold">0</span>
+            </button>
+
+            <div id="notifications-popover"
+              class="hidden right-0 mt-2 w-80 sm:w-96 bg-white rounded-2xl shadow-xl border border-slate-200 z-50 overflow-hidden absolute">
+              <div class="px-4 py-3 bg-slate-900 text-white flex items-center justify-between">
+                <span class="text-xs font-extrabold">Customer Ticket Notifications</span>
+                <button type="button" onclick="markAllNotificationsRead()" class="text-[11px] text-blue-300 hover:underline font-bold cursor-pointer">
+                  Mark all read
+                </button>
+              </div>
+              <div id="notifications-list" class="max-h-72 overflow-y-auto divide-y divide-slate-100 text-xs"></div>
+            </div>
+          </div>
+
+          <div class="hidden sm:block text-right">
+            <div class="text-xs font-extrabold text-slate-900 flex items-center justify-end">
+              <span id="nav-user-name">User</span>
+              <span id="nav-user-role">User</span>
+            </div>
+          </div>
+          <button type="button" onclick="handleLogout()"
+            class="px-3 py-2 rounded-xl border border-slate-300 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200 text-xs font-bold text-slate-700 transition cursor-pointer">
+            Logout
+          </button>
+        </div>
+      </div>
+
+      <!-- Mobile / Tablet Filter Row -->
+      <div class="xl:hidden px-4 py-2 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center gap-2 text-xs">
+        <input type="date" id="mobile-filter-from" onchange="syncMobileFilters('from'); renderActiveView();"
+          class="px-2 py-1 rounded-lg border border-slate-300 bg-white text-slate-700" />
+        <input type="date" id="mobile-filter-to" onchange="syncMobileFilters('to'); renderActiveView();"
+          class="px-2 py-1 rounded-lg border border-slate-300 bg-white text-slate-700" />
+        <select id="mobile-filter-status" onchange="syncMobileFilters('status'); renderActiveView();"
+          class="px-2 py-1 rounded-lg border border-slate-300 bg-white text-slate-700 font-medium">
+          <option value="">All Statuses</option>
+          <option value="New">New</option>
+          <option value="Open">Open</option>
+          <option value="In Progress">In Progress</option>
+          <option value="Pending Customer">Pending Customer</option>
+          <option value="Resolved">Resolved</option>
+          <option value="Closed">Closed</option>
+        </select>
+      </div>
+    </header>
+
+    <div class="flex-1 flex relative">
+      <!-- Mobile Sidebar Backdrop -->
+      <div id="sidebar-backdrop" onclick="closeMobileSidebar()" class="fixed inset-0 bg-slate-950/40 z-30 hidden lg:hidden"></div>
+
+      <!-- Left Navigation Sidebar -->
+      <aside id="app-sidebar"
+        class="fixed lg:static inset-y-0 left-0 z-40 w-64 bg-white border-r border-slate-200 transform -translate-x-full lg:translate-x-0 transition-all duration-200 flex flex-col justify-between p-3 shrink-0">
+        <div class="space-y-1">
+          <button type="button" id="menu-dashboard" onclick="navigateTo('dashboard')"
+            class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-extrabold transition cursor-pointer">
+            <span>Dashboard</span>
+          </button>
+
+          <button type="button" id="menu-complaints" onclick="navigateTo('complaints')"
+            class="nav-item w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl text-xs font-extrabold transition cursor-pointer">
+            <span class="sidebar-label">Complaints</span>
+            <span id="sidebar-complaint-count" class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[11px] font-extrabold">0</span>
+          </button>
+
+          <button type="button" id="menu-reports" onclick="navigateTo('reports')"
+            class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-extrabold transition cursor-pointer">
+            <span class="sidebar-label">Reports</span>
+          </button>
+
+          <div id="admin-nav-section" class="hidden pt-3 mt-3 border-t border-slate-200 space-y-1">
+            <p class="sidebar-label px-3.5 pb-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Admin Controls</p>
+            <button type="button" id="menu-users" onclick="navigateTo('users')"
+              class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-extrabold transition cursor-pointer">
+              <span class="sidebar-label">User Management</span>
+            </button>
+            <button type="button" id="menu-lists" onclick="navigateTo('lists')"
+              class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-extrabold transition cursor-pointer">
+              <span class="sidebar-label">List Management</span>
+            </button>
+          </div>
+
+          <div class="pt-3 mt-3 border-t border-slate-200">
+            <button type="button" id="menu-settings" onclick="navigateTo('settings')"
+              class="nav-item w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-extrabold transition cursor-pointer">
+              <span class="sidebar-label">Settings</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Role Scope Notice Card -->
+        <div class="sidebar-label p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+          <p id="scope-notice-title" class="text-xs font-extrabold text-slate-800">Workspace Scope</p>
+          <p id="scope-notice-text" class="text-[11px] text-slate-500 leading-snug"></p>
+        </div>
+      </aside>
+
+      <!-- Main Content Area -->
+      <main class="flex-1 p-4 sm:p-6 space-y-5 min-w-0">
+        <!-- Scope & SLA Banner -->
+        <div class="bg-white rounded-2xl border border-slate-200 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <p id="role-scope-banner-text" class="font-semibold text-slate-700"></p>
+          <span id="role-scope-sla-pill" class="px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 font-extrabold">Default SLA: 24h</span>
+        </div>
+
+        <!-- VIEW 1: DASHBOARD -->
+        <section id="view-dashboard" class="page-view space-y-5">
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+            <div class="bg-white rounded-2xl p-4 border border-slate-200">
+              <p class="text-[11px] font-bold uppercase text-slate-400">Total Complaints</p>
+              <p id="kpi-total" class="text-2xl font-extrabold text-slate-900 mt-1">0</p>
+            </div>
+            <div class="bg-white rounded-2xl p-4 border border-slate-200">
+              <p class="text-[11px] font-bold uppercase text-slate-400">Open / Active</p>
+              <p id="kpi-open" class="text-2xl font-extrabold text-amber-600 mt-1">0</p>
+            </div>
+            <div class="bg-white rounded-2xl p-4 border border-slate-200">
+              <p class="text-[11px] font-bold uppercase text-slate-400">Resolved / Closed</p>
+              <p id="kpi-resolved" class="text-2xl font-extrabold text-emerald-600 mt-1">0</p>
+            </div>
+            <div class="bg-white rounded-2xl p-4 border border-slate-200">
+              <p class="text-[11px] font-bold uppercase text-slate-400">Overdue SLA</p>
+              <p id="kpi-overdue" class="text-2xl font-extrabold text-rose-600 mt-1">0</p>
+            </div>
+            <div class="bg-white rounded-2xl p-4 border border-slate-200">
+              <p class="text-[11px] font-bold uppercase text-slate-400">High / Critical</p>
+              <p id="kpi-high" class="text-2xl font-extrabold text-orange-600 mt-1">0</p>
+            </div>
+            <div class="bg-white rounded-2xl p-4 border border-slate-200">
+              <p class="text-[11px] font-bold uppercase text-slate-400">Unassigned</p>
+              <p id="kpi-unassigned" class="text-2xl font-extrabold text-indigo-600 mt-1">0</p>
+            </div>
+            <div class="bg-white rounded-2xl p-4 border border-slate-200">
+              <p class="text-[11px] font-bold uppercase text-slate-400">Avg. Resolution</p>
+              <p id="kpi-avg-res" class="text-2xl font-extrabold text-slate-900 mt-1">0.0h</p>
+            </div>
+            <div class="bg-white rounded-2xl p-4 border border-slate-200">
+              <p class="text-[11px] font-bold uppercase text-slate-400">SLA Compliance</p>
+              <p id="kpi-sla" class="text-2xl font-extrabold text-blue-700 mt-1">100%</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <div class="bg-white rounded-2xl p-5 border border-slate-200 space-y-3">
+              <h3 class="text-sm font-extrabold text-slate-900">Status Breakdown</h3>
+              <div id="dash-status-breakdown" class="space-y-2.5"></div>
+            </div>
+            <div class="bg-white rounded-2xl p-5 border border-slate-200 space-y-3">
+              <h3 class="text-sm font-extrabold text-slate-900">Priority Mix</h3>
+              <div id="dash-priority-mix" class="space-y-2.5"></div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <div class="bg-white rounded-2xl p-5 border border-slate-200 space-y-3">
+              <h3 class="text-sm font-extrabold text-slate-900">7-Day Complaint Trend</h3>
+              <div id="dash-trend-chart" class="h-44 flex items-end justify-between gap-2 pt-4 px-2"></div>
+            </div>
+            <div class="bg-white rounded-2xl p-5 border border-slate-200 space-y-3">
+              <h3 class="text-sm font-extrabold text-slate-900">Department Load</h3>
+              <div id="dash-department-load" class="space-y-2.5"></div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <div class="bg-white rounded-2xl p-5 border border-slate-200">
+              <h3 class="text-sm font-extrabold text-slate-900 mb-2">Recently Updated</h3>
+              <div id="dash-recently-updated" class="divide-y divide-slate-100"></div>
+            </div>
+            <div class="bg-white rounded-2xl p-5 border border-slate-200">
+              <h3 class="text-sm font-extrabold text-slate-900 mb-2">SLA Attention</h3>
+              <div id="dash-sla-attention" class="divide-y divide-slate-100"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 2: COMPLAINTS TABLE -->
+        <section id="view-complaints" class="page-view hidden space-y-4">
+          <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 class="text-base font-extrabold text-slate-900">Complaints Register</h2>
+                <p class="text-xs text-slate-500">Search, filter, update status, or view audit logs.</p>
+              </div>
+              <button type="button" onclick="openAddComplaintModal()"
+                class="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold cursor-pointer">
+                + Add Complaint
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs">
+              <input type="text" id="tbl-search" oninput="renderComplaintsTable()" placeholder="Search ID, customer, subject..."
+                class="px-3 py-2 rounded-xl border border-slate-300" />
+              <select id="tbl-filter-queue" onchange="renderComplaintsTable()"
+                class="px-3 py-2 rounded-xl border border-slate-300 bg-white">
+                <option value="">All Tickets</option>
+                <option value="queue">In Queue (Unassigned / New)</option>
+                <option value="assigned">Assigned</option>
+              </select>
+              <select id="tbl-filter-dept" onchange="renderComplaintsTable()"
+                class="px-3 py-2 rounded-xl border border-slate-300 bg-white">
+                <option value="">All Departments</option>
+              </select>
+              <select id="tbl-filter-priority" onchange="renderComplaintsTable()"
+                class="px-3 py-2 rounded-xl border border-slate-300 bg-white">
+                <option value="">All Priorities</option>
+                <option value="Critical">Critical</option>
+                <option value="High">High</option>
+                <option value="Medium">Medium</option>
+                <option value="Low">Low</option>
+              </select>
+            </div>
+            <div class="flex justify-end">
+              <button type="button" onclick="clearTableFilters()"
+                class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer">
+                Clear Filters
+              </button>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-slate-200 text-[11px] font-extrabold uppercase text-slate-400">
+                    <th class="py-2.5 px-4">ID</th>
+                    <th class="py-2.5 px-4">Date</th>
+                    <th class="py-2.5 px-4">Customer</th>
+                    <th class="py-2.5 px-4">Department &amp; Category</th>
+                    <th class="py-2.5 px-4">Priority</th>
+                    <th class="py-2.5 px-4">Status / Queue</th>
+                    <th class="py-2.5 px-4">Assigned To</th>
+                    <th class="py-2.5 px-4 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="complaints-tbody" class="divide-y divide-slate-100 text-xs"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 3: REPORTS -->
+        <section id="view-reports" class="page-view hidden space-y-4">
+          <div class="bg-white rounded-2xl p-5 border border-slate-200 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 class="text-base font-extrabold text-slate-900">Complaint Reports &amp; CSV Export</h2>
+                <p class="text-xs text-slate-500">Filter scoped complaints and export to CSV (<span id="report-row-count" class="font-bold">0 row(s)</span>).</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="generateReportData()"
+                  class="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold cursor-pointer">
+                  Generate Report
+                </button>
+                <button type="button" onclick="exportReportCsv()"
+                  class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer">
+                  Export CSV
+                </button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-5 gap-3 text-xs">
+              <div>
+                <label class="block font-bold text-slate-600 mb-1">From Date</label>
+                <input type="date" id="rep-from" onchange="generateReportData()" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+              </div>
+              <div>
+                <label class="block font-bold text-slate-600 mb-1">To Date</label>
+                <input type="date" id="rep-to" onchange="generateReportData()" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+              </div>
+              <div>
+                <label class="block font-bold text-slate-600 mb-1">Status</label>
+                <select id="rep-status" onchange="generateReportData()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
+                  <option value="">All Statuses</option>
+                  <option value="New">New</option>
+                  <option value="Open">Open</option>
+                  <option value="In Progress">In Progress</option>
+                  <option value="Pending Customer">Pending Customer</option>
+                  <option value="Resolved">Resolved</option>
+                  <option value="Closed">Closed</option>
+                </select>
+              </div>
+              <div>
+                <label class="block font-bold text-slate-600 mb-1">Department</label>
+                <select id="rep-dept" onchange="generateReportData()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
+                  <option value="">All Departments</option>
+                </select>
+              </div>
+              <div>
+                <label class="block font-bold text-slate-600 mb-1">Category</label>
+                <select id="rep-category" onchange="generateReportData()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
+                  <option value="">All Categories</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div id="report-summary-cards" class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4"></div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="border-b border-slate-200 text-[11px] font-extrabold uppercase text-slate-400">
+                  <th class="py-2.5 px-4">ID</th>
+                  <th class="py-2.5 px-4">Date</th>
+                  <th class="py-2.5 px-4">Customer</th>
+                  <th class="py-2.5 px-4">Department</th>
+                  <th class="py-2.5 px-4">Category</th>
+                  <th class="py-2.5 px-4">Priority</th>
+                  <th class="py-2.5 px-4">Status</th>
+                  <th class="py-2.5 px-4">Assigned</th>
+                  <th class="py-2.5 px-4">Res. Time</th>
+                </tr>
+              </thead>
+              <tbody id="report-tbody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- VIEW 4: USER MANAGEMENT (ADMIN) -->
+        <section id="view-users" class="page-view hidden space-y-5">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <form onsubmit="handleAddUser(event)" class="lg:col-span-5 bg-white rounded-2xl p-5 border border-slate-200 space-y-3.5 text-xs">
+              <h2 class="text-base font-extrabold text-slate-900">Add New User</h2>
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Username *</label>
+                <input type="text" id="new-user-username" required placeholder="e.g., user3"
+                  class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+              </div>
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Full Name *</label>
+                <input type="text" id="new-user-fullname" required placeholder="e.g., Vikram Singh"
+                  class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+              </div>
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Role *</label>
+                <select id="new-user-role" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
+                  <option value="user">user (System User — All Queue Tickets)</option>
+                  <option value="customer">customer (Customer — Own Tickets Only)</option>
+                  <option value="admin">admin (Administrator — Full Access)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Password *</label>
+                <input type="password" id="new-user-password" required placeholder="Enter password"
+                  class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+              </div>
+              <button type="submit"
+                class="w-full py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold cursor-pointer">
+                Save User
+              </button>
+            </form>
+
+            <div class="lg:col-span-7 bg-white rounded-2xl p-5 border border-slate-200 overflow-x-auto">
+              <h2 class="text-base font-extrabold text-slate-900 mb-3">Registered System Users</h2>
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="border-b border-slate-200 text-[11px] font-extrabold uppercase text-slate-400">
+                    <th class="py-2.5 px-4">Username</th>
+                    <th class="py-2.5 px-4">Full Name</th>
+                    <th class="py-2.5 px-4">Role</th>
+                    <th class="py-2.5 px-4">Password</th>
+                  </tr>
+                </thead>
+                <tbody id="users-tbody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 5: LIST MANAGEMENT (ADMIN) -->
+        <section id="view-lists" class="page-view hidden space-y-5">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div class="bg-white rounded-2xl p-5 border border-slate-200 space-y-3">
+              <h3 class="text-sm font-extrabold text-slate-900">Departments</h3>
+              <form onsubmit="handleAddListItem(event, 'departments', 'new-dept-input')" class="flex gap-2">
+                <input type="text" id="new-dept-input" required placeholder="Add department..."
+                  class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+                <button type="submit" class="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold cursor-pointer">Add</button>
+              </form>
+              <div id="list-box-departments" class="flex flex-wrap gap-2 pt-1"></div>
+            </div>
+
+            <div class="bg-white rounded-2xl p-5 border border-slate-200 space-y-3">
+              <h3 class="text-sm font-extrabold text-slate-900">Categories</h3>
+              <form onsubmit="handleAddListItem(event, 'categories', 'new-cat-input')" class="flex gap-2">
+                <input type="text" id="new-cat-input" required placeholder="Add category..."
+                  class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+                <button type="submit" class="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold cursor-pointer">Add</button>
+              </form>
+              <div id="list-box-categories" class="flex flex-wrap gap-2 pt-1"></div>
+            </div>
+
+            <div class="bg-white rounded-2xl p-5 border border-slate-200 space-y-3">
+              <h3 class="text-sm font-extrabold text-slate-900">Subcategories</h3>
+              <form onsubmit="handleAddListItem(event, 'subcategories', 'new-subcat-input')" class="flex gap-2">
+                <input type="text" id="new-subcat-input" required placeholder="Add subcategory..."
+                  class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+                <button type="submit" class="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold cursor-pointer">Add</button>
+              </form>
+              <div id="list-box-subcategories" class="flex flex-wrap gap-2 pt-1"></div>
+            </div>
+
+            <div class="bg-white rounded-2xl p-5 border border-slate-200 space-y-3">
+              <h3 class="text-sm font-extrabold text-slate-900">Sources</h3>
+              <form onsubmit="handleAddListItem(event, 'sources', 'new-source-input')" class="flex gap-2">
+                <input type="text" id="new-source-input" required placeholder="Add source (e.g., WhatsApp)..."
+                  class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs" />
+                <button type="submit" class="px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold cursor-pointer">Add</button>
+              </form>
+              <div id="list-box-sources" class="flex flex-wrap gap-2 pt-1"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 6: SETTINGS -->
+        <section id="view-settings" class="page-view hidden space-y-5">
+          <div id="non-admin-settings-notice" class="hidden p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-semibold">
+            Standard User Account: You can update your own password below. Organization branding and SLA settings are managed by Admin (megha).
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <form id="admin-org-settings-card" onsubmit="handleSaveOrgSettings(event)"
+              class="bg-white rounded-2xl p-5 border border-slate-200 space-y-3.5 text-xs">
+              <h2 class="text-base font-extrabold text-slate-900">Organization &amp; SLA Settings</h2>
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Business Name</label>
+                <input type="text" id="set-business-name" required class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+              </div>
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Business Tagline</label>
+                <input type="text" id="set-business-tagline" class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+              </div>
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Logo URL</label>
+                <input type="text" id="set-logo-url" placeholder="https://..." class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+              </div>
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Default SLA (Hours)</label>
+                <input type="number" id="set-default-sla" min="1" max="720" required class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+              </div>
+              <button type="submit"
+                class="px-5 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold cursor-pointer">
+                Save Organization Settings
+              </button>
+            </form>
+
+            <form onsubmit="handleUpdatePassword(event)"
+              class="bg-white rounded-2xl p-5 border border-slate-200 space-y-3.5 text-xs">
+              <h2 class="text-base font-extrabold text-slate-900">Change Password</h2>
+              <div id="pw-target-user-wrap">
+                <label class="block font-bold text-slate-700 mb-1">Target Account</label>
+                <select id="pw-target-username" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white"></select>
+              </div>
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">New Password *</label>
+                <input type="password" id="pw-new-password" required minlength="2" placeholder="Enter new password"
+                  class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+              </div>
+              <button type="submit"
+                class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold cursor-pointer">
+                Update Password
+              </button>
+            </form>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 1: ADD COMPLAINT WITH AI ANALYZER CHATBOT                       -->
+  <!-- ===================================================================== -->
+  <div id="modal-add-complaint" class="fixed inset-0 z-50 hidden bg-slate-950/60 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-4xl overflow-hidden my-auto">
+      <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
+        <div>
+          <h2 class="text-base sm:text-lg font-extrabold">Add New Complaint (AI Pre-Analysis)</h2>
+          <p class="text-xs text-slate-300">Analyze your complaint with the AI assistant first, then submit your ticket.</p>
+        </div>
+        <button type="button" onclick="closeModal('modal-add-complaint')" class="text-slate-400 hover:text-white text-xl font-bold px-2 cursor-pointer">&times;</button>
+      </div>
+
+      <form onsubmit="handleCreateComplaint(event)" class="p-5 sm:p-6 grid grid-cols-1 lg:grid-cols-12 gap-5 text-xs sm:text-sm">
+        <!-- Left Column: Complaint Form -->
+        <div class="lg:col-span-7 space-y-3.5">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Priority *</label>
+              <select id="add-priority" required class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
+                <option value="Low">Low</option>
+                <option value="Medium" selected>Medium</option>
+                <option value="High">High</option>
+                <option value="Critical">Critical</option>
+              </select>
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Initial Status</label>
+              <input type="text" id="add-status" value="New" readonly
+                class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-100 text-slate-600 font-semibold" />
+            </div>
+            <div id="add-assign-wrap" class="hidden">
+              <label class="block font-bold text-slate-700 mb-1">Assign To</label>
+              <select id="add-assigned-to" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white"></select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Customer Name *</label>
+              <input type="text" id="add-customer-name" required placeholder="Full name"
+                class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Customer Email *</label>
+              <input type="email" id="add-customer-email" required placeholder="name@example.com"
+                class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Customer Phone *</label>
+              <input type="text" id="add-customer-phone" required placeholder="+91 98..."
+                class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Department *</label>
+              <select id="add-department" required class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white"></select>
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Category *</label>
+              <select id="add-category" required class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white"></select>
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Subcategory *</label>
+              <select id="add-subcategory" required class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white"></select>
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Source *</label>
+              <select id="add-source" required class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white"></select>
+            </div>
+          </div>
+
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Subject *</label>
+            <input type="text" id="add-subject" oninput="scheduleAiDraftAnalysis()" required placeholder="Brief summary of the complaint..."
+              class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+          </div>
+
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Complaint Description *</label>
+            <textarea id="add-description" oninput="scheduleAiDraftAnalysis()" rows="3" required
+              placeholder="Include order/invoice ID, what happened, and when it occurred..."
+              class="w-full px-3 py-2 rounded-xl border border-slate-300"></textarea>
+          </div>
+        </div>
+
+        <!-- Right Column: AI Complaint Analyzer Chatbot -->
+        <div class="lg:col-span-5 bg-slate-50 rounded-2xl border border-slate-200 p-4 flex flex-col justify-between space-y-3">
+          <div class="space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <h3 class="text-xs font-extrabold uppercase tracking-wide text-slate-800">AI Complaint Analyzer</h3>
+                <span id="ai-analyzed-badge" class="hidden text-[10px] px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-extrabold">Analyzed</span>
+              </div>
+              <span id="ai-confidence-label" class="text-[11px] font-bold text-blue-700">Ready</span>
+            </div>
+
+            <div id="ai-chat-messages" class="h-44 overflow-y-auto space-y-2 p-2.5 rounded-xl bg-white border border-slate-200 text-xs"></div>
+
+            <div class="p-3 rounded-xl bg-white border border-slate-200 space-y-1.5 text-xs">
+              <p class="text-[11px] font-extrabold uppercase text-slate-400">AI Classification Suggestions</p>
+              <div class="grid grid-cols-2 gap-1.5 text-[11px]">
+                <div><span class="text-slate-500">Dept:</span> <strong id="ai-sug-dept" class="text-slate-900">-</strong></div>
+                <div><span class="text-slate-500">Priority:</span> <strong id="ai-sug-prio" class="text-slate-900">-</strong></div>
+                <div><span class="text-slate-500">Category:</span> <strong id="ai-sug-cat" class="text-slate-900">-</strong></div>
+                <div><span class="text-slate-500">Subcat:</span> <strong id="ai-sug-subcat" class="text-slate-900">-</strong></div>
+              </div>
+              <div class="pt-1.5 flex flex-wrap gap-2">
+                <button type="button" onclick="analyzeCurrentDraft(true)"
+                  class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-[11px] font-bold cursor-pointer">
+                  Analyze Draft
+                </button>
+                <button type="button" onclick="applyAiSuggestionsToForm()"
+                  class="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold cursor-pointer">
+                  Apply AI Suggestions to Form
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex gap-2 pt-1">
+            <input type="text" id="ai-chat-input"
+              onkeydown="if(event.key==='Enter'){event.preventDefault();handleAiChatSend(event);}"
+              placeholder="Chat with AI to clarify your complaint..."
+              class="flex-1 px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs" />
+            <button type="button" onclick="handleAiChatSend(event)"
+              class="px-3 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold cursor-pointer shrink-0">
+              Send
+            </button>
+          </div>
+        </div>
+
+        <!-- Bottom Action Bar -->
+        <div class="lg:col-span-12 flex items-center justify-end gap-2.5 pt-3 border-t border-slate-200">
+          <button type="button" onclick="closeModal('modal-add-complaint')"
+            class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer">Cancel</button>
+          <button type="submit"
+            class="px-5 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold cursor-pointer">Submit Complaint</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 2: EDIT COMPLAINT & MODAL 3: AUDIT LOGS                         -->
+  <!-- ===================================================================== -->
+  <div id="modal-edit-complaint" class="fixed inset-0 z-50 hidden bg-slate-950/60 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-xl overflow-hidden my-auto">
+      <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
+        <div>
+          <h2 class="text-base sm:text-lg font-extrabold">Update Complaint <span id="edit-ticket-id" class="font-mono text-blue-300"></span></h2>
+          <p id="edit-ticket-subject" class="text-xs text-slate-300 truncate max-w-md"></p>
+        </div>
+        <button type="button" onclick="closeModal('modal-edit-complaint')" class="text-slate-400 hover:text-white text-xl font-bold px-2 cursor-pointer">&times;</button>
+      </div>
+
+      <form onsubmit="handleSaveComplaintUpdate(event)" class="p-6 space-y-4 text-xs sm:text-sm">
+        <input type="hidden" id="edit-complaint-id" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Status *</label>
+            <select id="edit-status" required class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
+              <option value="New">New</option>
+              <option value="Open">Open</option>
+              <option value="In Progress">In Progress</option>
+              <option value="Pending Customer">Pending Customer</option>
+              <option value="Resolved">Resolved</option>
+              <option value="Closed">Closed</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Assigned To</label>
+            <select id="edit-assigned-to" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white disabled:bg-slate-100 disabled:text-slate-500"></select>
+            <p id="edit-user-lock-note" class="hidden text-[11px] text-slate-500 mt-1">Customers cannot reassign tickets; assigning sends a notification update to the customer.</p>
+          </div>
+        </div>
+
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Resolution Notes</label>
+          <textarea id="edit-resolution-notes" rows="3" placeholder="Enter resolution summary, refund details, or action taken..."
+            class="w-full px-3 py-2 rounded-xl border border-slate-300"></textarea>
+        </div>
+
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Log Comments</label>
+          <input type="text" id="edit-log-comment" placeholder="Add an audit trail comment for this update..."
+            class="w-full px-3 py-2 rounded-xl border border-slate-300" />
+        </div>
+
+        <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
+          <button type="button" onclick="closeModal('modal-edit-complaint')"
+            class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold cursor-pointer">Cancel</button>
+          <button type="submit"
+            class="px-5 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold cursor-pointer">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="modal-logs" class="fixed inset-0 z-50 hidden bg-slate-950/60 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-2xl overflow-hidden my-auto">
+      <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
+        <div>
+          <h2 class="text-base sm:text-lg font-extrabold">Audit &amp; Update Logs — <span id="logs-ticket-id" class="font-mono text-blue-300"></span></h2>
+          <p id="logs-ticket-meta" class="text-xs text-slate-300"></p>
+        </div>
+        <button type="button" onclick="closeModal('modal-logs')" class="text-slate-400 hover:text-white text-xl font-bold px-2 cursor-pointer">&times;</button>
+      </div>
+
+      <div class="p-6 space-y-4">
+        <div id="logs-resolution-box" class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700"></div>
+        <div id="logs-timeline-list" class="space-y-3 max-h-96 overflow-y-auto pr-1"></div>
+        <div class="flex justify-end pt-2 border-t border-slate-100">
+          <button type="button" onclick="closeModal('modal-logs')"
+            class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'ccms_web_app_v3_state';
+    let memoryFallbackStorage = null;
+    let sidebarCollapsed = false;
+    let lastGeneratedReportRows = [];
+    let aiChatHistory = [];
+    let latestAiSuggestion = null;
+    let aiAnalysisTimer = null;
+
+    function formatLocalDate(dateObj) {
+      const year = dateObj.getFullYear();
+      const month = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const day = String(dateObj.getDate()).padStart(2, '0');
+      return `${year}-${month}-${day}`;
+    }
+
+    function isoDaysAgo(days) {
+      const d = new Date();
+      d.setHours(12, 0, 0, 0);
+      d.setDate(d.getDate() - Number(days || 0));
+      return formatLocalDate(d);
+    }
+
+    function normalizeDateKey(val) {
+      if (!val) return '';
+      const raw = String(val).trim();
+      const isoMatch = raw.match(/^(\d{4}-\d{2}-\d{2})/);
+      if (isoMatch) return isoMatch[1];
+      const parsed = new Date(raw);
+      if (!Number.isNaN(parsed.getTime())) {
+        return formatLocalDate(parsed);
+      }
+      return raw.slice(0, 10);
+    }
+
+    function nowTimestamp() {
+      const now = new Date();
+      const datePart = formatLocalDate(now);
+      const timePart = now.toTimeString().slice(0, 8);
+      return `${datePart} ${timePart}`;
+    }
+
+    function readPersistedString() {
+      try {
+        if (window.localStorage) {
+          const val = window.localStorage.getItem(STORAGE_KEY);
+          if (val !== null) return val;
+        }
+      } catch (err) {
+        // Fallback to in-memory storage in restricted iframes/sandboxes
+      }
+      return memoryFallbackStorage;
+    }
+
+    function writePersistedString(val) {
+      memoryFallbackStorage = val;
+      try {
+        if (window.localStorage) {
+          window.localStorage.setItem(STORAGE_KEY, val);
+        }
+      } catch (err) {
+        // Fallback already stored in memoryFallbackStorage
+      }
+    }
+
+    function clearPersistedString() {
+      memoryFallbackStorage = null;
+      try {
+        if (window.localStorage) {
+          window.localStorage.removeItem(STORAGE_KEY);
+        }
+      } catch (err) {
+        // Ignore storage restriction
+      }
+    }
+
+    function normalizeRole(role) {
+      const r = String(role || '').trim().toLowerCase();
+      if (r === 'admin') return 'admin';
+      if (r === 'customer') return 'customer';
+      return 'user';
+    }
+
+    function isAdminUser(user) {
+      return Boolean(user) && normalizeRole(user.role) === 'admin';
+    }
+
+    function isSystemUser(user) {
+      return Boolean(user) && normalizeRole(user.role) === 'user';
+    }
+
+    function isCustomerUser(user) {
+      return Boolean(user) && normalizeRole(user.role) === 'customer';
+    }
+
+    function createDefaultState() {
+      return {
+        currentUser: null,
+        activeView: 'dashboard',
+        settings: {
+          businessName: 'Customer Complaint Management System',
+          businessTagline: 'Customer Complaint & SLA Tracker',
+          logoUrl: 'https://placehold.co/96x96/1d4ed8/ffffff?text=CCMS',
+          defaultSlaHours: 24
+        },
+        users: [
+          { username: 'megha', fullName: 'Megha', email: 'megha@ccms.local', role: 'admin', password: '1234' },
+          { username: 'user1', fullName: 'Rohan Sharma', email: 'user1@ccms.local', role: 'user', password: 'abcd' },
+          { username: 'user2', fullName: 'Ananya Rao', email: 'user2@ccms.local', role: 'user', password: 'abcd' },
+          { username: 'cust1', fullName: 'Aarav Nair', email: 'cust1@ccms.local', role: 'customer', password: 'abcd' }
+        ],
+        lists: {
+          departments: ['Billing & Payments', 'Logistics & Delivery', 'Technical Support', 'Customer Service'],
+          categories: ['Invoice & Refund', 'Service Delay', 'Product Defect', 'Account Access'],
+          subcategories: ['Duplicate Charge', 'Late / Damaged Item', 'App / Login Bug', 'Support Escalation'],
+          sources: ['Web Form', 'Phone Call', 'Email', 'Walk-in']
+        },
+        notifications: [
+          {
+            id: 'NOTIF-101',
+            recipientUsername: 'cust1',
+            ticketId: 'CMP-1001',
+            type: 'assignment',
+            message: 'Ticket CMP-1001 is in the queue and assigned to user1 (Rohan Sharma).',
+            createdAt: `${isoDaysAgo(3)} 14:20:00`,
+            read: false
+          }
+        ],
+        complaints: [
+          {
+            id: 'CMP-1001',
+            createdBy: 'cust1',
+            createdDate: isoDaysAgo(4),
+            updatedAt: nowTimestamp(),
+            customerName: 'Aarav Nair',
+            customerEmail: 'cust1@ccms.local',
+            customerPhone: '+91 98201 11223',
+            department: 'Billing & Payments',
+            category: 'Invoice & Refund',
+            subcategory: 'Duplicate Charge',
+            source: 'Email',
+            priority: 'High',
+            status: 'Open',
+            assignedTo: 'user1',
+            subject: 'Duplicate debit on monthly subscription invoice',
+            description: 'Charged twice for monthly invoice #INV-4092; requesting refund of extra charge.',
+            resolutionNotes: 'Finance verification started with payment gateway.',
+            resolutionHours: null,
+            slaHours: 24,
+            aiAnalyzed: true,
+            logs: [
+              { timestamp: `${isoDaysAgo(4)} 09:15:00`, author: 'cust1 (customer)', status: 'New', comment: 'Ticket raised into support queue by cust1 via Email.' },
+              { timestamp: `${isoDaysAgo(3)} 14:20:00`, author: 'megha (admin)', status: 'Open', comment: 'Assigned to user1; notification sent to customer cust1.' }
+            ]
+          },
+          {
+            id: 'CMP-1002',
+            createdBy: 'cust1',
+            createdDate: isoDaysAgo(2),
+            updatedAt: nowTimestamp(),
+            customerName: 'Aarav Nair',
+            customerEmail: 'cust1@ccms.local',
+            customerPhone: '+91 98201 11223',
+            department: 'Logistics & Delivery',
+            category: 'Service Delay',
+            subcategory: 'Late / Damaged Item',
+            source: 'Phone Call',
+            priority: 'Critical',
+            status: 'New',
+            assignedTo: '',
+            subject: 'Order #ORD-8821 delayed by 48 hours and box damaged',
+            description: 'Delivery arrived late and outer packaging was crushed.',
+            resolutionNotes: '',
+            resolutionHours: null,
+            slaHours: 12,
+            aiAnalyzed: true,
+            logs: [
+              { timestamp: `${isoDaysAgo(2)} 11:05:00`, author: 'cust1 (customer)', status: 'New', comment: 'Ticket placed in queue by cust1 awaiting assignment.' }
+            ]
+          },
+          {
+            id: 'CMP-1003',
+            createdBy: 'cust2',
+            createdDate: isoDaysAgo(5),
+            updatedAt: nowTimestamp(),
+            customerName: 'Diya Kulkarni',
+            customerEmail: 'cust2@ccms.local',
+            customerPhone: '+91 97400 55667',
+            department: 'Technical Support',
+            category: 'Account Access',
+            subcategory: 'App / Login Bug',
+            source: 'Web Form',
+            priority: 'Medium',
+            status: 'Resolved',
+            assignedTo: 'user1',
+            subject: 'App crashes when opening billing history tab',
+            description: 'Mobile app exits unexpectedly when viewing past invoices.',
+            resolutionNotes: 'Cleared cached session token and patched view state.',
+            resolutionHours: 14.5,
+            slaHours: 24,
+            aiAnalyzed: true,
+            logs: [
+              { timestamp: `${isoDaysAgo(5)} 10:00:00`, author: 'cust2 (customer)', status: 'New', comment: 'Submitted via Web Form by cust2.' },
+              { timestamp: `${isoDaysAgo(4)} 00:30:00`, author: 'user1 (user)', status: 'Resolved', comment: 'Issue fixed and marked Resolved.' }
+            ]
+          },
+          {
+            id: 'CMP-1004',
+            createdBy: 'cust2',
+            createdDate: isoDaysAgo(1),
+            updatedAt: nowTimestamp(),
+            customerName: 'Diya Kulkarni',
+            customerEmail: 'cust2@ccms.local',
+            customerPhone: '+91 97400 55667',
+            department: 'Technical Support',
+            category: 'Account Access',
+            subcategory: 'App / Login Bug',
+            source: 'Phone Call',
+            priority: 'High',
+            status: 'New',
+            assignedTo: '',
+            subject: 'OTP verification code not arriving on registered number',
+            description: 'Unable to log in to customer account because OTP SMS is delayed.',
+            resolutionNotes: '',
+            resolutionHours: null,
+            slaHours: 24,
+            aiAnalyzed: false,
+            logs: [
+              { timestamp: `${isoDaysAgo(1)} 15:10:00`, author: 'cust2 (customer)', status: 'New', comment: 'Logged in queue by cust2.' }
+            ]
+          }
+        ]
+      };
+    }
+
+    let appState = createDefaultState();
+
+    function loadState() {
+      try {
+        const raw = readPersistedString();
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.users) && Array.isArray(parsed.complaints)) {
+            appState = Object.assign(createDefaultState(), parsed);
+            appState.settings = Object.assign(createDefaultState().settings, parsed.settings || {});
+            appState.lists = Object.assign(createDefaultState().lists, parsed.lists || {});
+            appState.notifications = Array.isArray(parsed.notifications) ? parsed.notifications : [];
+            appState.users = appState.users.map((u) => Object.assign({}, u, { role: normalizeRole(u.role) }));
+            if (appState.currentUser) {
+              appState.currentUser = Object.assign({}, appState.currentUser, {
+                role: normalizeRole(appState.currentUser.role)
+              });
+            }
+            return;
+          }
+        }
+      } catch (err) {
+        console.warn('Error loading state:', err);
+      }
+      appState = createDefaultState();
+      saveState();
+    }
+
+    function saveState() {
+      try {
+        writePersistedString(JSON.stringify(appState));
+      } catch (err) {
+        console.warn('Error saving state:', err);
+      }
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const palette = {
+        success: 'bg-emerald-700 text-white border-emerald-800',
+        error: 'bg-rose-700 text-white border-rose-800',
+        info: 'bg-slate-900 text-white border-slate-700'
+      };
+      const toast = document.createElement('div');
+      toast.className = `px-4 py-3 rounded-xl border shadow-lg text-xs font-bold transition-opacity duration-200 ${palette[type] || palette.info}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.classList.add('opacity-0');
+        setTimeout(() => toast.remove(), 220);
+      }, 3200);
+    }
+
+    function resetAllSystemData() {
+      clearPersistedString();
+      appState = createDefaultState();
+      saveState();
+      applyBranding();
+      clearAuthMessages();
+      switchAuthTab('login');
+      document.getElementById('login-username').value = '';
+      document.getElementById('login-password').value = '';
+      document.getElementById('app-shell').classList.add('hidden');
+      document.getElementById('login-screen').classList.remove('hidden');
+      showToast('Demo data reset to default state.', 'info');
+    }
+
+    function applyBranding() {
+      const name = appState.settings.businessName || 'Customer Complaint Management System';
+      const tagline = appState.settings.businessTagline || 'Customer Complaint & SLA Tracker';
+      const logo = appState.settings.logoUrl || 'https://placehold.co/96x96/1d4ed8/ffffff?text=CCMS';
+
+      document.title = name;
+      ['login-brand-name', 'top-brand-name'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = name;
+      });
+      ['login-brand-tagline', 'top-brand-tagline'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = tagline;
+      });
+      ['login-brand-logo', 'top-brand-logo'].forEach((id) => {
+        const img = document.getElementById(id);
+        if (img) img.src = logo;
+      });
+    }
+
+    function clearAuthMessages() {
+      const errBox = document.getElementById('login-error-box');
+      const okBox = document.getElementById('login-success-box');
+      if (errBox) {
+        errBox.textContent = '';
+        errBox.classList.add('hidden');
+      }
+      if (okBox) {
+        okBox.textContent = '';
+        okBox.classList.add('hidden');
+      }
+    }
+
+    function showAuthError(msg) {
+      clearAuthMessages();
+      const errBox = document.getElementById('login-error-box');
+      if (errBox) {
+        errBox.textContent = msg;
+        errBox.classList.remove('hidden');
+      }
+    }
+
+    function showAuthSuccess(msg) {
+      clearAuthMessages();
+      const okBox = document.getElementById('login-success-box');
+      if (okBox) {
+        okBox.textContent = msg;
+        okBox.classList.remove('hidden');
+      }
+    }
+
+    function switchAuthTab(mode) {
+      clearAuthMessages();
+      const isLogin = mode === 'login';
+      const loginTab = document.getElementById('auth-tab-login');
+      const regTab = document.getElementById('auth-tab-register');
+      const loginForm = document.getElementById('login-form');
+      const regForm = document.getElementById('register-form');
+
+      if (loginTab && regTab) {
+        if (isLogin) {
+          loginTab.className = 'py-2 px-3 rounded-lg text-xs font-extrabold bg-white text-blue-700 shadow-xs transition cursor-pointer';
+          regTab.className = 'py-2 px-3 rounded-lg text-xs font-extrabold text-slate-600 hover:text-slate-900 transition cursor-pointer';
+        } else {
+          regTab.className = 'py-2 px-3 rounded-lg text-xs font-extrabold bg-white text-blue-700 shadow-xs transition cursor-pointer';
+          loginTab.className = 'py-2 px-3 rounded-lg text-xs font-extrabold text-slate-600 hover:text-slate-900 transition cursor-pointer';
+        }
+      }
+
+      if (loginForm) loginForm.classList.toggle('hidden', !isLogin);
+      if (regForm) regForm.classList.toggle('hidden', isLogin);
+    }
+
+    function handleLoginSubmit(e) {
+      e.preventDefault();
+      clearAuthMessages();
+
+      const usernameInput = document.getElementById('login-username').value.trim();
+      const passwordInput = document.getElementById('login-password').value;
+
+      if (!usernameInput || !passwordInput) {
+        showAuthError('Please enter both username and password.');
+        return;
+      }
+
+      const matched = appState.users.find(
+        (u) => String(u.username || '').trim().toLowerCase() === usernameInput.toLowerCase() && u.password === passwordInput
+      );
+
+      if (!matched) {
+        showAuthError('Invalid username or password.');
+        return;
+      }
+
+      appState.currentUser = {
+        username: matched.username,
+        fullName: matched.fullName,
+        email: matched.email || `${matched.username}@ccms.local`,
+        role: normalizeRole(matched.role)
+      };
+      saveState();
+      enterAppShell();
+      showToast(`Welcome back, ${matched.fullName}!`, 'success');
+    }
+
+    function handleRegisterSubmit(e) {
+      e.preventDefault();
+      clearAuthMessages();
+
+      const fullName = document.getElementById('reg-fullname').value.trim();
+      const username = document.getElementById('reg-username').value.trim();
+      const email = document.getElementById('reg-email').value.trim();
+      const role = normalizeRole(document.getElementById('reg-role').value);
+      const password = document.getElementById('reg-password').value;
+      const confirmPassword = document.getElementById('reg-confirm-password').value;
+      const autoLogin = document.getElementById('reg-auto-login').checked;
+
+      if (!fullName || !username || !email || !password) {
+        showAuthError('Please fill in all required registration fields.');
+        return;
+      }
+
+      if (password !== confirmPassword) {
+        showAuthError('Passwords do not match.');
+        return;
+      }
+
+      const duplicate = appState.users.some(
+        (u) => String(u.username || '').trim().toLowerCase() === username.toLowerCase()
+      );
+      if (duplicate) {
+        showAuthError(`Username "${username}" is already taken.`);
+        return;
+      }
+
+      const newUser = { username, fullName, email, role, password };
+      appState.users.push(newUser);
+
+      if (autoLogin) {
+        appState.currentUser = {
+          username: newUser.username,
+          fullName: newUser.fullName,
+          email: newUser.email,
+          role: newUser.role
+        };
+        saveState();
+        document.getElementById('register-form').reset();
+        enterAppShell();
+        showToast(`Account created for ${fullName}!`, 'success');
+      } else {
+        saveState();
+        document.getElementById('register-form').reset();
+        switchAuthTab('login');
+        document.getElementById('login-username').value = username;
+        showAuthSuccess(`Account "${username}" registered. Please sign in.`);
+      }
+    }
+
+    function addCustomerNotification(complaint, type, message) {
+      if (!complaint || !complaint.createdBy) return;
+      if (!Array.isArray(appState.notifications)) appState.notifications = [];
+      appState.notifications.unshift({
+        id: `NOTIF-${Date.now()}-${Math.floor(10 + Math.random() * 89)}`,
+        recipientUsername: complaint.createdBy,
+        ticketId: complaint.id,
+        type,
+        message,
+        createdAt: nowTimestamp(),
+        read: false
+      });
+    }
+
+    function getVisibleNotifications() {
+      const user = appState.currentUser;
+      if (!user || !Array.isArray(appState.notifications)) return [];
+      if (isAdminUser(user) || isSystemUser(user)) {
+        return appState.notifications.slice();
+      }
+      const uname = String(user.username || '').trim().toLowerCase();
+      return appState.notifications.filter(
+        (n) => String(n.recipientUsername || '').trim().toLowerCase() === uname
+      );
+    }
+
+    function renderNotifications() {
+      const badge = document.getElementById('notif-unread-badge');
+      const listEl = document.getElementById('notifications-list');
+      if (!badge || !listEl) return;
+
+      const items = getVisibleNotifications();
+      const unreadCount = items.filter((n) => !n.read).length;
+
+      if (unreadCount > 0) {
+        badge.textContent = unreadCount;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+
+      if (items.length === 0) {
+        listEl.innerHTML = `<div class="p-5 text-center text-slate-400">No ticket notifications yet.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = items.slice(0, 15).map((n) => `
+        <div onclick="handleNotificationClick('${escapeHtml(n.id)}', '${escapeHtml(n.ticketId)}')"
+          class="p-3.5 hover:bg-slate-50 cursor-pointer transition ${n.read ? 'bg-white' : 'bg-blue-50/50'}">
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <span class="font-mono text-[11px] font-extrabold text-blue-700">${escapeHtml(n.ticketId)}</span>
+            <span class="text-[10px] text-slate-400 font-mono">${escapeHtml(n.createdAt)}</span>
+          </div>
+          <p class="text-xs font-semibold text-slate-800 leading-snug">${escapeHtml(n.message)}</p>
+          <p class="text-[10px] text-slate-500 mt-1">For customer: <strong>${escapeHtml(n.recipientUsername)}</strong></p>
+        </div>
+      `).join('');
+    }
+
+    function toggleNotificationsPopover() {
+      const pop = document.getElementById('notifications-popover');
+      if (!pop) return;
+      pop.classList.toggle('hidden');
+      renderNotifications();
+    }
+
+    function markAllNotificationsRead() {
+      const user = appState.currentUser;
+      if (!user) return;
+      const adminOrSystem = isAdminUser(user) || isSystemUser(user);
+      const uname = String(user.username || '').trim().toLowerCase();
+
+      appState.notifications.forEach((n) => {
+        if (adminOrSystem || String(n.recipientUsername || '').trim().toLowerCase() === uname) {
+          n.read = true;
+        }
+      });
+      saveState();
+      renderNotifications();
+    }
+
+    function handleNotificationClick(notifId, ticketId) {
+      const notif = appState.notifications.find((n) => n.id === notifId);
+      if (notif) notif.read = true;
+      saveState();
+      renderNotifications();
+      document.getElementById('notifications-popover').classList.add('hidden');
+      openEditModal(ticketId);
+    }
+
+    function enterAppShell() {
+      const user = appState.currentUser;
+      if (!user) return;
+      const admin = isAdminUser(user);
+      const sysUser = isSystemUser(user);
+
+      document.getElementById('login-screen').classList.add('hidden');
+      document.getElementById('app-shell').classList.remove('hidden');
+
+      document.getElementById('nav-user-name').textContent = user.fullName;
+      const roleBadge = document.getElementById('nav-user-role');
+      if (admin) {
+        roleBadge.textContent = 'Admin';
+        roleBadge.className = 'ml-1.5 text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-blue-600 text-white';
+      } else if (sysUser) {
+        roleBadge.textContent = 'System User';
+        roleBadge.className = 'ml-1.5 text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-indigo-600 text-white';
+      } else {
+        roleBadge.textContent = 'Customer';
+        roleBadge.className = 'ml-1.5 text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-emerald-600 text-white';
+      }
+
+      document.getElementById('admin-nav-section').classList.toggle('hidden', !admin);
+
+      const scopeTitle = document.getElementById('scope-notice-title');
+      const scopeText = document.getElementById('scope-notice-text');
+      if (admin) {
+        scopeTitle.textContent = 'Admin Privileges (megha)';
+        scopeText.textContent = 'Full access to all complaints, queue assignments, reports, users, lists & settings.';
+      } else if (sysUser) {
+        scopeTitle.textContent = 'System User Queue Access';
+        scopeText.textContent = 'View all customer support tickets in the queue, assign/update tickets, and notify customers.';
+      } else {
+        scopeTitle.textContent = 'My Tickets & Notifications';
+        scopeText.textContent = `Showing only tickets raised by ${user.username} (${user.fullName}) and their updates.`;
+      }
+
+      if (!admin && ['users', 'lists'].includes(appState.activeView)) {
+        appState.activeView = 'dashboard';
+      }
+
+      populateDynamicDropdowns();
+      renderNotifications();
+      navigateTo(appState.activeView || 'dashboard');
+    }
+
+    function handleLogout() {
+      appState.currentUser = null;
+      appState.activeView = 'dashboard';
+      saveState();
+      clearAuthMessages();
+      switchAuthTab('login');
+      document.getElementById('login-username').value = '';
+      document.getElementById('login-password').value = '';
+      document.getElementById('app-shell').classList.add('hidden');
+      document.getElementById('login-screen').classList.remove('hidden');
+      showToast('You have been logged out.', 'info');
+    }
+
+    function toggleSidebar() {
+      if (window.innerWidth < 1024) {
+        const sidebar = document.getElementById('app-sidebar');
+        const backdrop = document.getElementById('sidebar-backdrop');
+        const isClosed = sidebar.classList.contains('-translate-x-full');
+        if (isClosed) {
+          sidebar.classList.remove('-translate-x-full');
+          backdrop.classList.remove('hidden');
+        } else {
+          closeMobileSidebar();
+        }
+      } else {
+        sidebarCollapsed = !sidebarCollapsed;
+        const sidebar = document.getElementById('app-sidebar');
+        const labels = sidebar.querySelectorAll('.sidebar-label');
+        if (sidebarCollapsed) {
+          sidebar.classList.remove('w-64');
+          sidebar.classList.add('w-20');
+          labels.forEach((el) => el.classList.add('hidden'));
+        } else {
+          sidebar.classList.remove('w-20');
+          sidebar.classList.add('w-64');
+          labels.forEach((el) => el.classList.remove('hidden'));
+        }
+      }
+    }
+
+    function closeMobileSidebar() {
+      document.getElementById('app-sidebar').classList.add('-translate-x-full');
+      document.getElementById('sidebar-backdrop').classList.add('hidden');
+    }
+
+    function syncMobileFilters(field) {
+      const map = {
+        from: ['mobile-filter-from', 'top-filter-from'],
+        to: ['mobile-filter-to', 'top-filter-to'],
+        status: ['mobile-filter-status', 'top-filter-status']
+      };
+      const pair = map[field];
+      if (!pair) return;
+      document.getElementById(pair[1]).value = document.getElementById(pair[0]).value;
+    }
+
+    function syncDesktopToMobileDate(field) {
+      const map = {
+        from: ['top-filter-from', 'mobile-filter-from'],
+        to: ['top-filter-to', 'mobile-filter-to']
+      };
+      const pair = map[field];
+      if (!pair) return;
+      const mobileEl = document.getElementById(pair[1]);
+      if (mobileEl) mobileEl.value = document.getElementById(pair[0]).value;
+    }
+
+    function clearTopDateFilters() {
+      const fromDesktop = document.getElementById('top-filter-from');
+      const toDesktop = document.getElementById('top-filter-to');
+      const fromMobile = document.getElementById('mobile-filter-from');
+      const toMobile = document.getElementById('mobile-filter-to');
+      if (fromDesktop) fromDesktop.value = '';
+      if (toDesktop) toDesktop.value = '';
+      if (fromMobile) fromMobile.value = '';
+      if (toMobile) toMobile.value = '';
+      renderActiveView();
+    }
+
+    function navigateTo(viewName) {
+      const allowedViews = ['dashboard', 'complaints', 'reports', 'users', 'lists', 'settings'];
+      const targetView = allowedViews.includes(viewName) ? viewName : 'dashboard';
+      if (['users', 'lists'].includes(targetView) && !isAdminUser(appState.currentUser)) {
+        appState.activeView = 'dashboard';
+      } else {
+        appState.activeView = targetView;
+      }
+      saveState();
+
+      document.querySelectorAll('.page-view').forEach((sec) => {
+        sec.classList.toggle('hidden', sec.id !== `view-${appState.activeView}`);
+      });
+
+      document.querySelectorAll('.nav-item').forEach((btn) => {
+        const isCurrent = btn.id === `menu-${appState.activeView}`;
+        btn.classList.toggle('bg-blue-700', isCurrent);
+        btn.classList.toggle('text-white', isCurrent);
+        btn.classList.toggle('shadow-xs', isCurrent);
+        btn.classList.toggle('text-slate-700', !isCurrent);
+        btn.classList.toggle('hover:bg-slate-100', !isCurrent);
+      });
+
+      if (window.innerWidth < 1024) {
+        closeMobileSidebar();
+      }
+      renderActiveView();
+    }
+
+    // =====================================================================
+    // ROLE SCOPING & QUEUE HELPERS
+    // =====================================================================
+    function isOwnedByCurrentUser(complaint, user) {
+      if (!complaint || !user) return false;
+      const uname = String(user.username || '').trim().toLowerCase();
+      const email = String(user.email || '').trim().toLowerCase();
+      const createdBy = String(complaint.createdBy || '').trim().toLowerCase();
+      const custEmail = String(complaint.customerEmail || '').trim().toLowerCase();
+      return Boolean((uname && createdBy === uname) || (email && custEmail && custEmail === email));
+    }
+
+    function isInTicketQueue(complaint) {
+      if (!complaint) return false;
+      const unassigned = !complaint.assignedTo || String(complaint.assignedTo).trim() === '';
+      return complaint.status === 'New' || unassigned;
+    }
+
+    function getScopedComplaints() {
+      const user = appState.currentUser;
+      const list = Array.isArray(appState.complaints) ? appState.complaints : [];
+      if (!user) return [];
+      if (isAdminUser(user) || isSystemUser(user)) {
+        return list.slice();
+      }
+      return list.filter((c) => isOwnedByCurrentUser(c, user));
+    }
+
+    // =====================================================================
+    // AI COMPLAINT ANALYZER CHATBOT (BEFORE SUBMISSION)
+    // =====================================================================
+    function appendAiMessage(sender, text) {
+      aiChatHistory.push({ sender, text, time: nowTimestamp().slice(11, 16) });
+      renderAiChatMessages();
+    }
+
+    function renderAiChatMessages() {
+      const box = document.getElementById('ai-chat-messages');
+      if (!box) return;
+      if (aiChatHistory.length === 0) {
+        box.innerHTML = `<div class="text-slate-400 text-center py-6">Enter a subject or description to analyze your complaint.</div>`;
+        return;
+      }
+      box.innerHTML = aiChatHistory.map((m) => {
+        const isUser = m.sender === 'You';
+        return `
+          <div class="p-2 rounded-lg ${isUser ? 'bg-blue-50 border border-blue-100 text-slate-800 ml-4' : 'bg-slate-100 text-slate-800 mr-4'}">
+            <div class="flex justify-between text-[10px] font-bold text-slate-500 mb-0.5">
+              <span>${escapeHtml(m.sender)}</span>
+              <span>${escapeHtml(m.time)}</span>
+            </div>
+            <p class="leading-snug">${escapeHtml(m.text)}</p>
+          </div>
+        `;
+      }).join('');
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function pickBestListOption(options, candidates, fallback) {
+      if (!Array.isArray(options) || options.length === 0) return fallback || '';
+      for (const cand of candidates) {
+        const match = options.find((opt) => opt.toLowerCase().includes(cand.toLowerCase()));
+        if (match) return match;
+      }
+      return fallback && options.includes(fallback) ? fallback : options[0];
+    }
+
+    function computeAiSuggestion(subject, description, chatText) {
+      const combined = `${subject || ''} ${description || ''} ${chatText || ''}`.trim();
+      const lower = combined.toLowerCase();
+      const hasText = combined.length > 0;
+
+      let deptCandidates = ['Customer Service'];
+      let catCandidates = ['Support Escalation'];
+      let subcatCandidates = ['Support Escalation'];
+      let priority = 'Medium';
+
+      if (/bill|invoice|charge|refund|payment|debit|credit|overcharge|double/.test(lower)) {
+        deptCandidates = ['Billing & Payments', 'Billing'];
+        catCandidates = ['Invoice & Refund', 'Billing'];
+        subcatCandidates = ['Duplicate Charge', 'Refund', 'Invoice'];
+      } else if (/deliver|ship|order|late|delay|damage|box|package|logistics/.test(lower)) {
+        deptCandidates = ['Logistics & Delivery', 'Logistics', 'Delivery'];
+        catCandidates = ['Service Delay', 'Product Defect', 'Delivery'];
+        subcatCandidates = ['Late / Damaged Item', 'Delayed Delivery', 'Damaged'];
+      } else if (/app|login|otp|bug|crash|error|password|account|portal|technical|system/.test(lower)) {
+        deptCandidates = ['Technical Support', 'IT', 'Technical'];
+        catCandidates = ['Account Access', 'Product Defect', 'Technical'];
+        subcatCandidates = ['App / Login Bug', 'Login', 'Bug'];
+      }
+
+      if (/urgent|critical|emergency|fraud|security|data loss|down|outage|blocked/.test(lower)) {
+        priority = 'Critical';
+      } else if (/high|duplicate|charged twice|damaged|late|48 hours|unable to log in|not arriving/.test(lower)) {
+        priority = 'High';
+      } else if (/minor|question|feedback|suggestion|low/.test(lower)) {
+        priority = 'Low';
+      }
+
+      const dept = pickBestListOption(appState.lists.departments, deptCandidates, appState.lists.departments[0]);
+      const cat = pickBestListOption(appState.lists.categories, catCandidates, appState.lists.categories[0]);
+      const subcat = pickBestListOption(appState.lists.subcategories, subcatCandidates, appState.lists.subcategories[0]);
+
+      const wordCount = combined.split(/\s+/).filter(Boolean).length;
+      const confidence = !hasText ? 'Ready' : wordCount >= 8 ? 'High Match (91%)' : 'Moderate Match (76%)';
+
+      return { hasText, dept, cat, subcat, priority, confidence };
+    }
+
+    function updateAiSuggestionCard(sug) {
+      latestAiSuggestion = sug;
+      const badge = document.getElementById('ai-analyzed-badge');
+      const confEl = document.getElementById('ai-confidence-label');
+      document.getElementById('ai-sug-dept').textContent = sug.hasText ? sug.dept : '-';
+      document.getElementById('ai-sug-prio').textContent = sug.hasText ? sug.priority : '-';
+      document.getElementById('ai-sug-cat').textContent = sug.hasText ? sug.cat : '-';
+      document.getElementById('ai-sug-subcat').textContent = sug.hasText ? sug.subcat : '-';
+      if (confEl) confEl.textContent = sug.confidence;
+      if (badge) badge.classList.toggle('hidden', !sug.hasText);
+    }
+
+    function analyzeCurrentDraft(postSummaryToChat = false) {
+      const subject = document.getElementById('add-subject').value.trim();
+      const description = document.getElementById('add-description').value.trim();
+      const chatNotes = aiChatHistory.filter((m) => m.sender === 'You').map((m) => m.text).join(' ');
+      const sug = computeAiSuggestion(subject, description, chatNotes);
+      updateAiSuggestionCard(sug);
+
+      if (postSummaryToChat) {
+        if (!sug.hasText) {
+          appendAiMessage('AI Analyzer', 'Please enter a subject or description first so I can analyze your complaint.');
+          return;
+        }
+        appendAiMessage(
+          'AI Analyzer',
+          `Draft analyzed (${sug.confidence}): Recommended ${sug.dept} • ${sug.cat} (${sug.subcat}) with ${sug.priority} priority. Click "Apply AI Suggestions to Form" to fill these fields.`
+        );
+      }
+    }
+
+    function scheduleAiDraftAnalysis() {
+      if (aiAnalysisTimer) clearTimeout(aiAnalysisTimer);
+      aiAnalysisTimer = setTimeout(() => {
+        analyzeCurrentDraft(false);
+      }, 150);
+    }
+
+    function applyAiSuggestionsToForm() {
+      const subject = document.getElementById('add-subject').value.trim();
+      const description = document.getElementById('add-description').value.trim();
+      const chatNotes = aiChatHistory.filter((m) => m.sender === 'You').map((m) => m.text).join(' ');
+      const sug = computeAiSuggestion(subject, description, chatNotes);
+      updateAiSuggestionCard(sug);
+
+      if (!sug.hasText) {
+        showToast('Enter complaint details first to apply AI suggestions.', 'info');
+        return;
+      }
+
+      const deptSelect = document.getElementById('add-department');
+      const catSelect = document.getElementById('add-category');
+      const subcatSelect = document.getElementById('add-subcategory');
+      const prioSelect = document.getElementById('add-priority');
+
+      if ([...deptSelect.options].some((o) => o.value === sug.dept)) deptSelect.value = sug.dept;
+      if ([...catSelect.options].some((o) => o.value === sug.cat)) catSelect.value = sug.cat;
+      if ([...subcatSelect.options].some((o) => o.value === sug.subcat)) subcatSelect.value = sug.subcat;
+      prioSelect.value = sug.priority;
+
+      appendAiMessage(
+        'AI Analyzer',
+        `Applied ${sug.dept}, ${sug.cat}, ${sug.subcat}, and ${sug.priority} priority to your complaint form.`
+      );
+      showToast('AI suggestions applied to complaint form.', 'success');
+    }
+
+    function handleAiChatSend(e) {
+      if (e && typeof e.preventDefault === 'function') e.preventDefault();
+      const input = document.getElementById('ai-chat-input');
+      const text = (input ? input.value : '').trim();
+      if (!text) return;
+
+      appendAiMessage('You', text);
+      input.value = '';
+
+      const descEl = document.getElementById('add-description');
+      if (descEl && !descEl.value.trim()) {
+        descEl.value = text;
+      }
+
+      const subject = document.getElementById('add-subject').value.trim();
+      const description = document.getElementById('add-description').value.trim();
+      const chatNotes = aiChatHistory.filter((m) => m.sender === 'You').map((m) => m.text).join(' ');
+      const sug = computeAiSuggestion(subject, description, chatNotes);
+      updateAiSuggestionCard(sug);
+
+      appendAiMessage(
+        'AI Analyzer',
+        `Based on your details, this fits ${sug.dept} (${sug.cat} / ${sug.subcat}) with ${sug.priority} priority. Include any order/invoice ID or error message, then click "Apply AI Suggestions to Form" or "Submit Complaint".`
+      );
+    }
+
+    function initAiAnalyzerForModal() {
+      aiChatHistory = [
+        {
+          sender: 'AI Analyzer',
+          text: 'Describe your issue in the form or chat here. I will suggest the right department, category, and priority before your ticket enters the queue.',
+          time: nowTimestamp().slice(11, 16)
+        }
+      ];
+      renderAiChatMessages();
+      updateAiSuggestionCard({
+        hasText: false,
+        dept: '-',
+        cat: '-',
+        subcat: '-',
+        priority: '-',
+        confidence: 'Ready'
+      });
+    }
+
+    function getTopFilteredComplaints() {
+      const base = getScopedComplaints();
+      const fromEl = document.getElementById('top-filter-from');
+      const toEl = document.getElementById('top-filter-to');
+      const statusEl = document.getElementById('top-filter-status');
+      const fromVal = normalizeDateKey(fromEl ? fromEl.value : '');
+      const toVal = normalizeDateKey(toEl ? toEl.value : '');
+      const statusVal = statusEl ? statusEl.value : '';
+
+      return base.filter((c) => {
+        const createdKey = normalizeDateKey(c.createdDate);
+        if (fromVal && (!createdKey || createdKey < fromVal)) return false;
+        if (toVal && (!createdKey || createdKey > toVal)) return false;
+        if (statusVal && c.status !== statusVal) return false;
+        return true;
+      });
+    }
+
+    function isComplaintOverdue(c) {
+      if (c.status === 'Resolved' || c.status === 'Closed') return false;
+      const createdMs = new Date(`${c.createdDate}T09:00:00`).getTime();
+      const slaMs = (c.slaHours || appState.settings.defaultSlaHours || 24) * 3600000;
+      return Date.now() > createdMs + slaMs;
+    }
+
+    function getStatusBadgeClass(status) {
+      const map = {
+        'New': 'bg-sky-100 text-sky-800 border-sky-200',
+        'Open': 'bg-amber-100 text-amber-800 border-amber-200',
+        'In Progress': 'bg-indigo-100 text-indigo-800 border-indigo-200',
+        'Pending Customer': 'bg-purple-100 text-purple-800 border-purple-200',
+        'Resolved': 'bg-emerald-100 text-emerald-800 border-emerald-200',
+        'Closed': 'bg-slate-200 text-slate-700 border-slate-300'
+      };
+      return map[status] || 'bg-slate-100 text-slate-700 border-slate-200';
+    }
+
+    function getPriorityBadgeClass(priority) {
+      const map = {
+        'Critical': 'bg-rose-100 text-rose-800 border-rose-200',
+        'High': 'bg-orange-100 text-orange-800 border-orange-200',
+        'Medium': 'bg-blue-100 text-blue-800 border-blue-200',
+        'Low': 'bg-slate-100 text-slate-700 border-slate-200'
+      };
+      return map[priority] || 'bg-slate-100 text-slate-700 border-slate-200';
+    }
+
+    function renderActiveView() {
+      if (!appState.currentUser) return;
+      const user = appState.currentUser;
+      const admin = isAdminUser(user);
+      const sysUser = isSystemUser(user);
+      const scoped = getScopedComplaints();
+      const filtered = getTopFilteredComplaints();
+      const queueCount = scoped.filter((c) => isInTicketQueue(c)).length;
+
+      document.getElementById('sidebar-complaint-count').textContent = scoped.length;
+      renderNotifications();
+
+      const bannerText = document.getElementById('role-scope-banner-text');
+      const slaPill = document.getElementById('role-scope-sla-pill');
+      if (admin) {
+        bannerText.textContent = `Admin View: Showing ${filtered.length} of ${appState.complaints.length} total tickets (${queueCount} in queue).`;
+      } else if (sysUser) {
+        bannerText.textContent = `System User Queue View (${user.username}): Showing all ${filtered.length} customer support tickets (${queueCount} in queue).`;
+      } else {
+        bannerText.textContent = `Customer View (${user.username}): Showing only your ${filtered.length} raised ticket(s).`;
+      }
+      slaPill.textContent = `Default SLA: ${appState.settings.defaultSlaHours}h`;
+
+      if (appState.activeView === 'dashboard') renderDashboard(filtered);
+      if (appState.activeView === 'complaints') renderComplaintsTable(filtered);
+      if (appState.activeView === 'reports') generateReportData();
+      if (appState.activeView === 'users') renderUsersView();
+      if (appState.activeView === 'lists') renderListsView();
+      if (appState.activeView === 'settings') renderSettingsView();
+    }
+
+    // =====================================================================
+    // DASHBOARD RENDERING
+    // =====================================================================
+    function renderDashboard(items) {
+      const total = items.length;
+      const openItems = items.filter((c) => ['New', 'Open', 'In Progress', 'Pending Customer'].includes(c.status));
+      const resolvedItems = items.filter((c) => ['Resolved', 'Closed'].includes(c.status));
+      const overdueItems = items.filter((c) => isComplaintOverdue(c));
+      const highItems = items.filter((c) => ['High', 'Critical'].includes(c.priority));
+      const unassignedItems = items.filter((c) => !c.assignedTo || c.assignedTo.trim() === '');
+
+      const resWithHours = resolvedItems.filter((c) => typeof c.resolutionHours === 'number' && !Number.isNaN(c.resolutionHours));
+      const avgRes = resWithHours.length > 0
+        ? `${(resWithHours.reduce((acc, c) => acc + c.resolutionHours, 0) / resWithHours.length).toFixed(1)}h`
+        : '0.0h';
+
+      const slaCompliantCount = items.filter((c) => !isComplaintOverdue(c)).length;
+      const slaPct = total > 0 ? `${Math.round((slaCompliantCount / total) * 100)}%` : '100%';
+
+      document.getElementById('kpi-total').textContent = total;
+      document.getElementById('kpi-open').textContent = openItems.length;
+      document.getElementById('kpi-resolved').textContent = resolvedItems.length;
+      document.getElementById('kpi-overdue').textContent = overdueItems.length;
+      document.getElementById('kpi-high').textContent = highItems.length;
+      document.getElementById('kpi-unassigned').textContent = unassignedItems.length;
+      document.getElementById('kpi-avg-res').textContent = avgRes;
+      document.getElementById('kpi-sla').textContent = slaPct;
+
+      // Status Breakdown
+      const statuses = ['New', 'Open', 'In Progress', 'Pending Customer', 'Resolved', 'Closed'];
+      document.getElementById('dash-status-breakdown').innerHTML = statuses.map((st) => {
+        const count = items.filter((c) => c.status === st).length;
+        const pct = total > 0 ? Math.round((count / total) * 100) : 0;
+        return `
+          <div>
+            <div class="flex justify-between text-xs font-semibold mb-1">
+              <span class="text-slate-700">${st}</span>
+              <span class="text-slate-900 font-bold">${count} (${pct}%)</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+              <div class="h-full bg-blue-600 rounded-full" style="width: ${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Priority Mix
+      const priorities = ['Critical', 'High', 'Medium', 'Low'];
+      const prioColors = {
+        Critical: 'bg-rose-600',
+        High: 'bg-orange-500',
+        Medium: 'bg-blue-500',
+        Low: 'bg-slate-400'
+      };
+      document.getElementById('dash-priority-mix').innerHTML = priorities.map((pr) => {
+        const count = items.filter((c) => c.priority === pr).length;
+        const pct = total > 0 ? Math.round((count / total) * 100) : 0;
+        return `
+          <div>
+            <div class="flex justify-between text-xs font-semibold mb-1">
+              <span class="text-slate-700">${pr}</span>
+              <span class="text-slate-900 font-bold">${count} (${pct}%)</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+              <div class="h-full ${prioColors[pr]} rounded-full" style="width: ${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // 7-Day Trend Bar Column Chart
+      const days = [];
+      for (let i = 6; i >= 0; i--) {
+        const dateStr = isoDaysAgo(i);
+        const count = items.filter((c) => c.createdDate === dateStr).length;
+        days.push({ dateStr, label: dateStr.slice(5), count });
+      }
+      const maxTrend = Math.max(1, ...days.map((d) => d.count));
+      document.getElementById('dash-trend-chart').innerHTML = days.map((d) => {
+        const heightPct = d.count > 0 ? Math.max(16, Math.round((d.count / maxTrend) * 100)) : 4;
+        return `
+          <div class="flex-1 flex flex-col items-center justify-end h-full gap-1.5">
+            <span class="text-[11px] font-bold text-slate-700">${d.count}</span>
+            <div class="w-full max-w-[34px] rounded-t-lg bg-blue-600 hover:bg-blue-700 transition" style="height: ${heightPct}%" title="${d.dateStr}: ${d.count} complaints"></div>
+            <span class="text-[10px] font-semibold text-slate-400">${d.label}</span>
+          </div>
+        `;
+      }).join('');
+
+      // Department Load
+      const depts = appState.lists.departments;
+      document.getElementById('dash-department-load').innerHTML = depts.map((dept) => {
+        const count = items.filter((c) => c.department === dept).length;
+        const pct = total > 0 ? Math.round((count / total) * 100) : 0;
+        return `
+          <div>
+            <div class="flex justify-between text-xs font-semibold mb-1">
+              <span class="text-slate-700">${escapeHtml(dept)}</span>
+              <span class="text-slate-900 font-bold">${count} (${pct}%)</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+              <div class="h-full bg-indigo-600 rounded-full" style="width: ${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Recently Updated Complaints
+      const recent = items.slice().sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || '')).slice(0, 5);
+      document.getElementById('dash-recently-updated').innerHTML = recent.length === 0
+        ? `<p class="py-6 text-center text-xs text-slate-400">No complaints in selected filter.</p>`
+        : recent.map((c) => `
+            <div class="py-2.5 flex items-center justify-between gap-3">
+              <div class="min-w-0">
+                <div class="flex items-center gap-2">
+                  <span class="font-mono text-xs font-extrabold text-blue-700">${escapeHtml(c.id)}</span>
+                  <span class="text-[10px] px-2 py-0.5 rounded-full border font-bold ${getStatusBadgeClass(c.status)}">${escapeHtml(c.status)}</span>
+                </div>
+                <p class="text-xs font-bold text-slate-800 truncate mt-0.5">${escapeHtml(c.subject)}</p>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" onclick="openEditModal('${escapeHtml(c.id)}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold cursor-pointer">Edit</button>
+                <button type="button" onclick="openLogsModal('${escapeHtml(c.id)}')" class="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-[11px] font-bold cursor-pointer">Logs</button>
+              </div>
+            </div>
+          `).join('');
+
+      // SLA Attention List
+      const attention = items.filter((c) => isComplaintOverdue(c) || c.priority === 'Critical' || c.priority === 'High');
+      document.getElementById('dash-sla-attention').innerHTML = attention.length === 0
+        ? `<p class="py-6 text-center text-xs text-slate-400">No overdue or high-urgency complaints requiring attention.</p>`
+        : attention.slice(0, 5).map((c) => {
+            const overdue = isComplaintOverdue(c);
+            return `
+              <div class="py-2.5 flex items-center justify-between gap-3">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2">
+                    <span class="font-mono text-xs font-extrabold text-rose-700">${escapeHtml(c.id)}</span>
+                    <span class="text-[10px] px-2 py-0.5 rounded border font-bold ${getPriorityBadgeClass(c.priority)}">${escapeHtml(c.priority)}</span>
+                    ${overdue ? `<span class="text-[10px] px-2 py-0.5 rounded bg-rose-600 text-white font-bold">OVERDUE</span>` : ''}
+                  </div>
+                  <p class="text-xs font-bold text-slate-800 truncate mt-0.5">${escapeHtml(c.subject)}</p>
+                  <p class="text-[11px] text-slate-500">Assigned: ${escapeHtml(c.assignedTo || 'Unassigned')}</p>
+                </div>
+                <button type="button" onclick="openEditModal('${escapeHtml(c.id)}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-bold shrink-0 cursor-pointer">Action</button>
+              </div>
+            `;
+          }).join('');
+    }
+
+    // =====================================================================
+    // DYNAMIC DROPDOWNS & COMPLAINTS TABLE
+    // =====================================================================
+    function populateDynamicDropdowns() {
+      const deptOpts = appState.lists.departments.map((d) => `<option value="${escapeHtml(d)}">${escapeHtml(d)}</option>`).join('');
+      const catOpts = appState.lists.categories.map((c) => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+      const subOpts = appState.lists.subcategories.map((s) => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+      const srcOpts = appState.lists.sources.map((s) => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+
+      document.getElementById('add-department').innerHTML = deptOpts;
+      document.getElementById('add-category').innerHTML = catOpts;
+      document.getElementById('add-subcategory').innerHTML = subOpts;
+      document.getElementById('add-source').innerHTML = srcOpts;
+
+      const curTblDept = document.getElementById('tbl-filter-dept').value;
+      document.getElementById('tbl-filter-dept').innerHTML = `<option value="">All Departments</option>${deptOpts}`;
+      document.getElementById('tbl-filter-dept').value = curTblDept;
+
+      const curRepDept = document.getElementById('rep-dept').value;
+      const curRepCat = document.getElementById('rep-category').value;
+      document.getElementById('rep-dept').innerHTML = `<option value="">All Departments</option>${deptOpts}`;
+      document.getElementById('rep-category').innerHTML = `<option value="">All Categories</option>${catOpts}`;
+      document.getElementById('rep-dept').value = curRepDept;
+      document.getElementById('rep-category').value = curRepCat;
+
+      const userOpts =
+        `<option value="">Unassigned</option>` +
+        appState.users.map((u) => `<option value="${escapeHtml(u.username)}">${escapeHtml(u.fullName)} (${escapeHtml(u.username)})</option>`).join('');
+
+      document.getElementById('add-assigned-to').innerHTML = userOpts;
+      document.getElementById('edit-assigned-to').innerHTML = userOpts;
+    }
+
+    function clearTableFilters() {
+      document.getElementById('tbl-search').value = '';
+      document.getElementById('tbl-filter-queue').value = '';
+      document.getElementById('tbl-filter-dept').value = '';
+      document.getElementById('tbl-filter-priority').value = '';
+      renderComplaintsTable();
+    }
+
+    function renderComplaintsTable(preFiltered) {
+      const base = preFiltered || getTopFilteredComplaints();
+      const q = document.getElementById('tbl-search').value.trim().toLowerCase();
+      const queueFilter = document.getElementById('tbl-filter-queue').value;
+      const dept = document.getElementById('tbl-filter-dept').value;
+      const prio = document.getElementById('tbl-filter-priority').value;
+
+      const rows = base.filter((c) => {
+        if (queueFilter === 'queue' && !isInTicketQueue(c)) return false;
+        if (queueFilter === 'assigned' && isInTicketQueue(c)) return false;
+        if (dept && c.department !== dept) return false;
+        if (prio && c.priority !== prio) return false;
+        if (q) {
+          const hay = `${c.id} ${c.customerName} ${c.customerEmail} ${c.subject} ${c.department} ${c.category}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      const tbody = document.getElementById('complaints-tbody');
+      if (rows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" class="py-8 px-4 text-center text-xs text-slate-400">No complaints match the current filter criteria.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = rows.map((c) => {
+        const overdue = isComplaintOverdue(c);
+        const inQueue = isInTicketQueue(c);
+        return `
+          <tr class="hover:bg-slate-50/80 transition">
+            <td class="py-3 px-4 font-mono text-xs font-extrabold text-blue-700 whitespace-nowrap">${escapeHtml(c.id)}</td>
+            <td class="py-3 px-4 text-xs text-slate-600 whitespace-nowrap">${escapeHtml(c.createdDate)}</td>
+            <td class="py-3 px-4">
+              <p class="font-bold text-slate-900 text-xs">${escapeHtml(c.customerName)}</p>
+              <p class="text-[11px] text-slate-500">${escapeHtml(c.createdBy || 'customer')} • ${escapeHtml(c.customerPhone)}</p>
+            </td>
+            <td class="py-3 px-4 text-xs">
+              <p class="font-semibold text-slate-800">${escapeHtml(c.department)}</p>
+              <p class="text-[11px] text-slate-500">${escapeHtml(c.category)} • ${escapeHtml(c.subcategory)}</p>
+            </td>
+            <td class="py-3 px-4 whitespace-nowrap">
+              <span class="text-[11px] px-2.5 py-0.5 rounded border font-bold ${getPriorityBadgeClass(c.priority)}">${escapeHtml(c.priority)}</span>
+            </td>
+            <td class="py-3 px-4 whitespace-nowrap">
+              <span class="text-[11px] px-2.5 py-0.5 rounded-full border font-bold ${getStatusBadgeClass(c.status)}">${escapeHtml(c.status)}</span>
+              ${inQueue ? `<span class="ml-1 text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-extrabold">QUEUE</span>` : ''}
+              ${overdue ? `<span class="ml-1 text-[10px] px-1.5 py-0.5 rounded bg-rose-600 text-white font-bold">SLA</span>` : ''}
+            </td>
+            <td class="py-3 px-4 text-xs font-semibold text-slate-700 whitespace-nowrap">${escapeHtml(c.assignedTo || 'In Queue (Unassigned)')}</td>
+            <td class="py-3 px-4 text-right whitespace-nowrap space-x-1.5">
+              <button type="button" onclick="openEditModal('${escapeHtml(c.id)}')"
+                class="px-3 py-1 rounded-lg bg-blue-50 hover:bg-blue-600 text-blue-700 hover:text-white text-xs font-bold transition cursor-pointer">
+                Edit
+              </button>
+              <button type="button" onclick="openLogsModal('${escapeHtml(c.id)}')"
+                class="px-3 py-1 rounded-lg bg-slate-100 hover:bg-slate-800 text-slate-700 hover:text-white text-xs font-bold transition cursor-pointer">
+                Logs (${c.logs.length})
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // =====================================================================
+    // ADD / EDIT / AUDIT LOG MODALS
+    // =====================================================================
+    function openModal(id) {
+      document.getElementById(id).classList.remove('hidden');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    function openAddComplaintModal() {
+      populateDynamicDropdowns();
+      const user = appState.currentUser;
+      const canAssign = isAdminUser(user) || isSystemUser(user);
+
+      document.getElementById('add-priority').value = 'Medium';
+      document.getElementById('add-status').value = 'New';
+      document.getElementById('add-customer-name').value = user.fullName || '';
+      document.getElementById('add-customer-email').value = user.email || `${user.username}@ccms.local`;
+      document.getElementById('add-customer-phone').value = '';
+      document.getElementById('add-subject').value = '';
+      document.getElementById('add-description').value = '';
+      document.getElementById('ai-chat-input').value = '';
+
+      const assignWrap = document.getElementById('add-assign-wrap');
+      const assignSelect = document.getElementById('add-assigned-to');
+      if (canAssign) {
+        assignWrap.classList.remove('hidden');
+        assignSelect.value = '';
+      } else {
+        assignWrap.classList.add('hidden');
+        assignSelect.value = '';
+      }
+
+      initAiAnalyzerForModal();
+      openModal('modal-add-complaint');
+    }
+
+    function handleCreateComplaint(e) {
+      e.preventDefault();
+      const user = appState.currentUser;
+      if (!user) return;
+      const canAssign = isAdminUser(user) || isSystemUser(user);
+
+      const nextNum = 1001 + appState.complaints.length;
+      const id = `CMP-${nextNum}-${Math.floor(10 + Math.random() * 89)}`;
+      const today = formatLocalDate(new Date());
+      const ts = nowTimestamp();
+
+      const assignedTo = canAssign ? document.getElementById('add-assigned-to').value : '';
+      const initialStatus = assignedTo ? 'Open' : 'New';
+      const subject = document.getElementById('add-subject').value.trim();
+      const description = document.getElementById('add-description').value.trim();
+      const aiAnalyzed = Boolean(latestAiSuggestion && latestAiSuggestion.hasText);
+
+      const newComplaint = {
+        id,
+        createdBy: user.username,
+        createdDate: today,
+        updatedAt: ts,
+        customerName: document.getElementById('add-customer-name').value.trim(),
+        customerEmail: document.getElementById('add-customer-email').value.trim(),
+        customerPhone: document.getElementById('add-customer-phone').value.trim(),
+        department: document.getElementById('add-department').value,
+        category: document.getElementById('add-category').value,
+        subcategory: document.getElementById('add-subcategory').value,
+        source: document.getElementById('add-source').value,
+        priority: document.getElementById('add-priority').value,
+        status: initialStatus,
+        assignedTo,
+        subject,
+        description,
+        resolutionNotes: '',
+        resolutionHours: null,
+        slaHours: Number(appState.settings.defaultSlaHours) || 24,
+        aiAnalyzed,
+        logs: [
+          {
+            timestamp: ts,
+            author: `${user.username} (${user.role})`,
+            status: initialStatus,
+            comment: assignedTo
+              ? `Ticket raised and assigned to ${assignedTo} via ${document.getElementById('add-source').value}.`
+              : `Ticket placed in support queue by ${user.username} via ${document.getElementById('add-source').value}${aiAnalyzed ? ' (AI Analyzed)' : ''}.`
+          }
+        ]
+      };
+
+      appState.complaints.unshift(newComplaint);
+
+      if (assignedTo) {
+        addCustomerNotification(
+          newComplaint,
+          'assignment',
+          `Ticket ${id} ("${subject}") has been assigned to ${assignedTo} and is now ${initialStatus}.`
+        );
+      } else {
+        addCustomerNotification(
+          newComplaint,
+          'queue',
+          `Ticket ${id} ("${subject}") has been added to the support queue.`
+        );
+      }
+
+      saveState();
+      closeModal('modal-add-complaint');
+      renderActiveView();
+      showToast(`Ticket ${id} added to queue${assignedTo ? ` and assigned to ${assignedTo}` : ''}.`, 'success');
+    }
+
+    function openEditModal(complaintId) {
+      const c = appState.complaints.find((item) => item.id === complaintId);
+      if (!c) return;
+      const canManageAll = isAdminUser(appState.currentUser) || isSystemUser(appState.currentUser);
+      if (!canManageAll && !isOwnedByCurrentUser(c, appState.currentUser)) {
+        showToast('Access denied: you can only view or update your own tickets.', 'error');
+        return;
+      }
+      populateDynamicDropdowns();
+
+      document.getElementById('edit-complaint-id').value = c.id;
+      document.getElementById('edit-ticket-id').textContent = c.id;
+      document.getElementById('edit-ticket-subject').textContent = c.subject;
+      document.getElementById('edit-status').value = c.status;
+      document.getElementById('edit-assigned-to').value = c.assignedTo || '';
+      document.getElementById('edit-assigned-to').disabled = !canManageAll;
+      document.getElementById('edit-user-lock-note').classList.toggle('hidden', canManageAll);
+      document.getElementById('edit-resolution-notes').value = c.resolutionNotes || '';
+      document.getElementById('edit-log-comment').value = '';
+
+      openModal('modal-edit-complaint');
+    }
+
+    function handleSaveComplaintUpdate(e) {
+      e.preventDefault();
+      const id = document.getElementById('edit-complaint-id').value;
+      const c = appState.complaints.find((item) => item.id === id);
+      if (!c) return;
+
+      const user = appState.currentUser;
+      const canAssign = isAdminUser(user) || isSystemUser(user);
+      if (!canAssign && !isOwnedByCurrentUser(c, user)) return;
+
+      const prevStatus = c.status;
+      const prevAssignee = c.assignedTo || '';
+
+      let newStatus = document.getElementById('edit-status').value;
+      const newAssignee = canAssign ? document.getElementById('edit-assigned-to').value : c.assignedTo;
+      if (canAssign && newAssignee && prevStatus === 'New' && newStatus === 'New') {
+        newStatus = 'Open';
+      }
+      const newNotes = document.getElementById('edit-resolution-notes').value.trim();
+      const logComment = document.getElementById('edit-log-comment').value.trim();
+      const ts = nowTimestamp();
+
+      c.status = newStatus;
+      if (canAssign) c.assignedTo = newAssignee;
+      c.resolutionNotes = newNotes;
+      c.updatedAt = ts;
+
+      if ((newStatus === 'Resolved' || newStatus === 'Closed') && c.resolutionHours === null) {
+        const createdMs = new Date(`${c.createdDate}T09:00:00`).getTime();
+        c.resolutionHours = Number(Math.max(1.0, (Date.now() - createdMs) / 3600000).toFixed(1));
+      }
+
+      const assigneeChanged = canAssign && prevAssignee !== newAssignee && Boolean(newAssignee);
+      const statusChanged = prevStatus !== newStatus;
+
+      const changes = [];
+      if (statusChanged) changes.push(`Status: ${prevStatus} → ${newStatus}`);
+      if (canAssign && prevAssignee !== newAssignee) {
+        changes.push(`Assigned: ${prevAssignee || 'In Queue'} → ${newAssignee || 'In Queue'}`);
+      }
+      if (logComment) changes.push(logComment);
+      if (changes.length === 0) changes.push('Updated ticket notes/details.');
+
+      c.logs.push({
+        timestamp: ts,
+        author: `${user.username} (${user.role})`,
+        status: newStatus,
+        comment: changes.join(' | ')
+      });
+
+      if (assigneeChanged) {
+        addCustomerNotification(
+          c,
+          'assignment',
+          `Ticket ${c.id} has been assigned to ${newAssignee} (Status: ${newStatus}).${logComment ? ` Note: ${logComment}` : ''}`
+        );
+      } else if (statusChanged || logComment) {
+        addCustomerNotification(
+          c,
+          'update',
+          `Update on Ticket ${c.id}: Status is now ${newStatus}${newAssignee ? ` (Assigned to ${newAssignee})` : ''}.${logComment ? ` ${logComment}` : ''}`
+        );
+      }
+
+      saveState();
+      closeModal('modal-edit-complaint');
+      renderActiveView();
+      showToast(
+        assigneeChanged
+          ? `Assigned ${c.id} to ${newAssignee} and sent notification to ${c.createdBy}.`
+          : `Updated ${c.id} successfully.`,
+        'success'
+      );
+    }
+
+    function openLogsModal(complaintId) {
+      const c = appState.complaints.find((item) => item.id === complaintId);
+      if (!c) return;
+      const canViewAll = isAdminUser(appState.currentUser) || isSystemUser(appState.currentUser);
+      if (!canViewAll && !isOwnedByCurrentUser(c, appState.currentUser)) {
+        showToast('Access denied: you can only inspect audit logs of your own tickets.', 'error');
+        return;
+      }
+
+      document.getElementById('logs-ticket-id').textContent = c.id;
+      document.getElementById('logs-ticket-meta').textContent =
+        `${c.customerName} (${c.createdBy || 'user'}) • ${c.department} / ${c.category} • Status: ${c.status}`;
+
+      document.getElementById('logs-resolution-box').innerHTML =
+        `<strong>Resolution Notes:</strong> ${escapeHtml(c.resolutionNotes || 'No resolution notes recorded yet.')}`;
+
+      document.getElementById('logs-timeline-list').innerHTML = c.logs.slice().reverse().map((entry) => `
+        <div class="p-3.5 rounded-xl border border-slate-200 bg-white space-y-1">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span class="font-bold text-slate-900">${escapeHtml(entry.author)}</span>
+            <div class="flex items-center gap-2">
+              <span class="text-[10px] px-2 py-0.5 rounded-full border font-bold ${getStatusBadgeClass(entry.status)}">${escapeHtml(entry.status)}</span>
+              <span class="font-mono text-[11px] text-slate-400">${escapeHtml(entry.timestamp)}</span>
+            </div>
+          </div>
+          <p class="text-xs text-slate-700">${escapeHtml(entry.comment)}</p>
+        </div>
+      `).join('');
+
+      openModal('modal-logs');
+    }
+
+    // =====================================================================
+    // REPORTS & CSV EXPORT
+    // =====================================================================
+    function generateReportData() {
+      const fromVal = normalizeDateKey(document.getElementById('rep-from').value);
+      const toVal = normalizeDateKey(document.getElementById('rep-to').value);
+      const statusVal = document.getElementById('rep-status').value;
+      const deptVal = document.getElementById('rep-dept').value;
+      const catVal = document.getElementById('rep-category').value;
+
+      const rows = getScopedComplaints().filter((c) => {
+        const createdKey = normalizeDateKey(c.createdDate);
+        if (fromVal && (!createdKey || createdKey < fromVal)) return false;
+        if (toVal && (!createdKey || createdKey > toVal)) return false;
+        if (statusVal && c.status !== statusVal) return false;
+        if (deptVal && c.department !== deptVal) return false;
+        if (catVal && c.category !== catVal) return false;
+        return true;
+      });
+
+      lastGeneratedReportRows = rows;
+      document.getElementById('report-row-count').textContent = `${rows.length} row(s)`;
+
+      const openCount = rows.filter((c) => ['New', 'Open', 'In Progress', 'Pending Customer'].includes(c.status)).length;
+      const resolvedCount = rows.filter((c) => ['Resolved', 'Closed'].includes(c.status)).length;
+      const overdueCount = rows.filter((c) => isComplaintOverdue(c)).length;
+
+      document.getElementById('report-summary-cards').innerHTML = `
+        <div class="bg-white rounded-xl p-4 border border-slate-200">
+          <p class="text-[11px] font-bold uppercase text-slate-400">Filtered Total</p>
+          <p class="text-2xl font-extrabold text-slate-900 mt-1">${rows.length}</p>
+        </div>
+        <div class="bg-white rounded-xl p-4 border border-slate-200">
+          <p class="text-[11px] font-bold uppercase text-slate-400">Open / Active</p>
+          <p class="text-2xl font-extrabold text-amber-600 mt-1">${openCount}</p>
+        </div>
+        <div class="bg-white rounded-xl p-4 border border-slate-200">
+          <p class="text-[11px] font-bold uppercase text-slate-400">Resolved / Closed</p>
+          <p class="text-2xl font-extrabold text-emerald-600 mt-1">${resolvedCount}</p>
+        </div>
+        <div class="bg-white rounded-xl p-4 border border-slate-200">
+          <p class="text-[11px] font-bold uppercase text-slate-400">Overdue SLA</p>
+          <p class="text-2xl font-extrabold text-rose-600 mt-1">${overdueCount}</p>
+        </div>
+      `;
+
+      const tbody = document.getElementById('report-tbody');
+      if (rows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="9" class="py-8 px-4 text-center text-xs text-slate-400">No records found for selected report filters.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = rows.map((c) => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-2.5 px-4 font-mono font-bold text-blue-700 whitespace-nowrap">${escapeHtml(c.id)}</td>
+          <td class="py-2.5 px-4 whitespace-nowrap">${escapeHtml(c.createdDate)}</td>
+          <td class="py-2.5 px-4">${escapeHtml(c.customerName)}</td>
+          <td class="py-2.5 px-4">${escapeHtml(c.department)}</td>
+          <td class="py-2.5 px-4">${escapeHtml(c.category)}</td>
+          <td class="py-2.5 px-4">${escapeHtml(c.priority)}</td>
+          <td class="py-2.5 px-4">${escapeHtml(c.status)}</td>
+          <td class="py-2.5 px-4">${escapeHtml(c.assignedTo || 'Unassigned')}</td>
+          <td class="py-2.5 px-4">${c.resolutionHours !== null ? `${c.resolutionHours}h` : '-'}</td>
+        </tr>
+      `).join('');
+    }
+
+    function exportReportCsv() {
+      if (!lastGeneratedReportRows || lastGeneratedReportRows.length === 0) {
+        generateReportData();
+      }
+      const headers = ['ID', 'Created Date', 'Customer Name', 'Customer Email', 'Customer Phone', 'Department', 'Category', 'Subcategory', 'Source', 'Priority', 'Status', 'Assigned To', 'Resolution Hours', 'Subject'];
+      const csvLines = [headers.join(',')];
+
+      lastGeneratedReportRows.forEach((c) => {
+        const vals = [
+          c.id,
+          c.createdDate,
+          c.customerName,
+          c.customerEmail,
+          c.customerPhone,
+          c.department,
+          c.category,
+          c.subcategory,
+          c.source,
+          c.priority,
+          c.status,
+          c.assignedTo || 'Unassigned',
+          c.resolutionHours !== null ? c.resolutionHours : '',
+          c.subject
+        ].map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`);
+        csvLines.push(vals.join(','));
+      });
+
+      const blob = new Blob([csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `complaints_report_${formatLocalDate(new Date())}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      showToast('CSV report downloaded.', 'success');
+    }
+
+    // =====================================================================
+    // USER MANAGEMENT, LIST MANAGEMENT & SETTINGS
+    // =====================================================================
+    function renderUsersView() {
+      const tbody = document.getElementById('users-tbody');
+      tbody.innerHTML = appState.users.map((u) => {
+        const normalized = normalizeRole(u.role);
+        return `
+          <tr>
+            <td class="py-3 px-4 font-mono font-bold text-slate-900">${escapeHtml(u.username)}</td>
+            <td class="py-3 px-4 font-semibold text-slate-700">${escapeHtml(u.fullName)}</td>
+            <td class="py-3 px-4">
+              <span class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full ${
+                normalized === 'admin' ? 'bg-blue-100 text-blue-800' : 'bg-emerald-100 text-emerald-800'
+              }">${normalized === 'admin' ? 'admin' : 'user'}</span>
+            </td>
+            <td class="py-3 px-4 font-mono text-xs text-slate-500">${escapeHtml(u.password)}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function handleAddUser(e) {
+      e.preventDefault();
+      const username = document.getElementById('new-user-username').value.trim();
+      const fullName = document.getElementById('new-user-fullname').value.trim();
+      const role = normalizeRole(document.getElementById('new-user-role').value);
+      const password = document.getElementById('new-user-password').value;
+
+      if (!username || !fullName || !password) return;
+      if (appState.users.some((u) => u.username.toLowerCase() === username.toLowerCase())) {
+        showToast('Username already exists.', 'error');
+        return;
+      }
+
+      appState.users.push({ username, fullName, email: `${username}@ccms.local`, role, password });
+      saveState();
+      populateDynamicDropdowns();
+      renderUsersView();
+      e.target.reset();
+      showToast(`User "${username}" created with role ${role}.`, 'success');
+    }
+
+    function renderListsView() {
+      ['departments', 'categories', 'subcategories', 'sources'].forEach((key) => {
+        const box = document.getElementById(`list-box-${key}`);
+        box.innerHTML = appState.lists[key].map((item) => `
+          <span class="px-3 py-1.5 rounded-xl bg-slate-100 border border-slate-200 text-xs font-bold text-slate-700">
+            ${escapeHtml(item)}
+          </span>
+        `).join('');
+      });
+    }
+
+    function handleAddListItem(e, listKey, inputId) {
+      e.preventDefault();
+      const input = document.getElementById(inputId);
+      const val = input.value.trim();
+      if (!val) return;
+
+      const exists = appState.lists[listKey].some((item) => item.toLowerCase() === val.toLowerCase());
+      if (exists) {
+        showToast(`"${val}" already exists in ${listKey}.`, 'error');
+        return;
+      }
+
+      appState.lists[listKey].push(val);
+      saveState();
+      populateDynamicDropdowns();
+      renderListsView();
+      input.value = '';
+      showToast(`Added "${val}" to ${listKey}.`, 'success');
+    }
+
+    function renderSettingsView() {
+      const user = appState.currentUser;
+      const admin = isAdminUser(user);
+
+      document.getElementById('non-admin-settings-notice').classList.toggle('hidden', admin);
+      document.getElementById('admin-org-settings-card').classList.toggle('hidden', !admin);
+
+      document.getElementById('set-business-name').value = appState.settings.businessName;
+      document.getElementById('set-business-tagline').value = appState.settings.businessTagline;
+      document.getElementById('set-logo-url').value = appState.settings.logoUrl;
+      document.getElementById('set-default-sla').value = appState.settings.defaultSlaHours;
+
+      const targetWrap = document.getElementById('pw-target-user-wrap');
+      const targetSelect = document.getElementById('pw-target-username');
+      if (admin) {
+        targetWrap.classList.remove('hidden');
+        targetSelect.innerHTML = appState.users.map((u) =>
+          `<option value="${escapeHtml(u.username)}">${escapeHtml(u.fullName)} (${escapeHtml(u.username)} — ${escapeHtml(normalizeRole(u.role))})</option>`
+        ).join('');
+        targetSelect.value = user.username;
+      } else {
+        targetWrap.classList.add('hidden');
+      }
+      document.getElementById('pw-new-password').value = '';
+    }
+
+    function handleSaveOrgSettings(e) {
+      e.preventDefault();
+      if (!isAdminUser(appState.currentUser)) return;
+
+      appState.settings.businessName = document.getElementById('set-business-name').value.trim() || 'Customer Complaint Management System';
+      appState.settings.businessTagline = document.getElementById('set-business-tagline').value.trim();
+      appState.settings.logoUrl = document.getElementById('set-logo-url').value.trim() || 'https://placehold.co/96x96/1d4ed8/ffffff?text=CCMS';
+      appState.settings.defaultSlaHours = Math.max(1, Number(document.getElementById('set-default-sla').value) || 24);
+
+      saveState();
+      applyBranding();
+      renderActiveView();
+      showToast('Organization settings saved.', 'success');
+    }
+
+    function handleUpdatePassword(e) {
+      e.preventDefault();
+      const user = appState.currentUser;
+      const admin = isAdminUser(user);
+      const targetUsername = admin ? document.getElementById('pw-target-username').value : user.username;
+      const newPw = document.getElementById('pw-new-password').value;
+
+      const targetUser = appState.users.find((u) => u.username === targetUsername);
+      if (!targetUser || !newPw) return;
+
+      targetUser.password = newPw;
+      saveState();
+      document.getElementById('pw-new-password').value = '';
+      showToast(`Password updated for "${targetUsername}".`, 'success');
+    }
+
+    // =====================================================================
+    // INITIALIZATION
+    // =====================================================================
+    document.addEventListener('click', (event) => {
+      const pop = document.getElementById('notifications-popover');
+      if (!pop || pop.classList.contains('hidden')) return;
+      const clickedInsideNotif = event.target.closest('#notifications-popover') || event.target.closest('button[onclick="toggleNotificationsPopover()"]');
+      if (!clickedInsideNotif) {
+        pop.classList.add('hidden');
+      }
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      applyBranding();
+      if (appState.currentUser) {
+        const validSession = appState.users.find(
+          (u) => String(u.username || '').trim().toLowerCase() === String(appState.currentUser.username || '').trim().toLowerCase()
+        );
+        if (validSession) {
+          appState.currentUser = {
+            username: validSession.username,
+            fullName: validSession.fullName,
+            email: validSession.email || `${validSession.username}@ccms.local`,
+            role: normalizeRole(validSession.role)
+          };
+          enterAppShell();
+          return;
+        }
+        appState.currentUser = null;
+        saveState();
+      }
+      document.getElementById('login-screen').classList.remove('hidden');
+      document.getElementById('app-shell').classList.add('hidden');
+    });
+  </script>
+</body>
+</html>
